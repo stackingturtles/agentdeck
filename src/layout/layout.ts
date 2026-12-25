@@ -5,11 +5,15 @@ import type { Control, Face } from '../render/faces.ts';
 export interface View {
   /** Undefined while Rex cannot be reached. In needs-you order, including those without a key. */
   agents: Agent[] | undefined;
+  selectedPaneId: string | undefined;
   /** In percent. */
   brightness: number;
   /** What to show for a moment in place of a key's normal face. */
-  feedback: ReadonlyMap<Control, Outcome>;
+  feedback: ReadonlyMap<FeedbackPlace, Outcome>;
 }
+
+/** A control's name, or an agent's pane ID, so that it moves along when agents change places. */
+export type FeedbackPlace = string;
 
 export type Outcome = Extract<Face, { type: 'feedback' }>['outcome'];
 
@@ -39,7 +43,7 @@ export function layOut(view: View): Face[] {
     faces[0] = REX_UNREACHABLE;
   }
   for (const [key, agent] of visible.entries()) {
-    faces[key] = agentFace(agent);
+    faces[key] = agentFace(agent, view);
   }
   for (const [key, control] of CONTROL_KEYS) {
     faces[key] = controlFace(control, view);
@@ -48,6 +52,11 @@ export function layOut(view: View): Face[] {
     faces[OVERFLOW_KEY] = { type: 'overflow', count: overflow };
   }
   return faces;
+}
+
+/** The agent on a key, if it is an agent key that is in use. */
+export function agentAt(key: number, { agents = [] }: View): Agent | undefined {
+  return fitToKeys(agents).visible[key];
 }
 
 /** Whether pressing the key would do something. */
@@ -62,8 +71,12 @@ export function isLit(control: Control, { agents = [] }: View): boolean {
   }
 }
 
-function agentFace(agent: Agent): Face {
-  const { state, blockedOn, project, subagents, program } = agent;
+function agentFace(agent: Agent, view: View): Face {
+  const { paneId, state, blockedOn, project, subagents, program } = agent;
+  const outcome = view.feedback.get(paneId);
+  if (outcome !== undefined) {
+    return { type: 'feedback', outcome, label: project };
+  }
   return {
     type: 'agent',
     state,
@@ -71,7 +84,7 @@ function agentFace(agent: Agent): Face {
     project,
     subagents,
     isCodex: program === 'codex',
-    isSelected: false,
+    isSelected: paneId === view.selectedPaneId,
   };
 }
 

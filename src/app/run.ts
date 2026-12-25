@@ -48,7 +48,7 @@ async function show(rex: Rex, system: System): Promise<number> {
     system.print(`Unexpected error: ${error instanceof Error ? error.stack : String(error)}`);
     stop(1);
   });
-  const controller = new Controller();
+  const controller = new Controller(rex, system.print);
   const rexLink = new RexLink(rex, controller, system.print);
   const deckLink = new DeckLink(system.deckLibrary, controller, system.print, () => {
     stop(1);

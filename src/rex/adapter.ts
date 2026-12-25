@@ -1,4 +1,5 @@
 import {
+  readApps,
   readEvent,
   readForegroundFolder,
   readPanes,
@@ -6,6 +7,7 @@ import {
   readStatus,
   type ListedPane,
   type Pane,
+  type PaneAddress,
   type RexEvent,
   type Session,
   type StatusRecord,
@@ -34,12 +36,18 @@ export interface PaneReader {
   readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined>;
 }
 
+export interface JumpReport {
+  /** How many Rex apps there were to choose from. */
+  apps: number;
+  failure?: { step: string; reason: string };
+}
+
 interface SessionPanes {
   sessionLabel: string;
   panes: ListedPane[];
 }
 
-const READ_TIMEOUT_MS = 5000;
+const CALL_TIMEOUT_MS = 5000;
 
 /** The exit code with which `rex` says that a target does not exist. */
 const NOT_FOUND = 3;
@@ -69,14 +77,14 @@ export class Rex implements PaneReader {
 
   /** Every pane of every session, with its status. */
   async readSnapshot(): Promise<Pane[]> {
-    const sessions = readSessions(await this.read('ls', '--json'));
+    const sessions = readSessions(await this.call('ls', '--json'));
     const panes = await Promise.all(sessions.map((session) => this.readSession(session)));
     return panes.flat();
   }
 
   async listPanes(sessionId: string): Promise<SessionPanes | undefined> {
     const [sessions, panes] = await Promise.all([
-      this.read('ls', '--json').then(readSessions),
+      this.call('ls', '--json').then(readSessions),
       this.readPaneList(sessionId),
     ]);
     const session = sessions.find((candidate) => candidate.sessionId === sessionId);
@@ -91,6 +99,33 @@ export class Rex implements PaneReader {
   async readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined> {
     const reply = await this.readFromPane(sessionId, paneId, 'process');
     return reply === undefined ? undefined : readForegroundFolder(reply);
+  }
+
+  /**
+   * Shows a pane in the Rex app and brings the app to the front. Stops at the first step that
+   * fails. The app gets a new ID every time it connects, so it is looked up each time.
+   */
+  async jumpTo({ sessionId, tabId, paneId }: PaneAddress): Promise<JumpReport> {
+    let apps: string[] = [];
+    let step = 'finding the Rex app';
+    try {
+      apps = readApps(await this.call('client', 'ls', '--json'));
+      const [app] = apps;
+      if (app === undefined) {
+        throw new Error('no Rex app is connected');
+      }
+      step = 'showing the session and tab';
+      const target = [`session_id=${sessionId}`, `window_id=${tabId}`];
+      await this.call('-C', app, 'do', 'session.select', ...target);
+      step = 'focusing the pane';
+      await this.call('focus', '-s', sessionId, paneId);
+      step = 'bringing Rex to the front';
+      await this.processes.run('/usr/bin/open', ['-a', 'Rex'], CALL_TIMEOUT_MS);
+      return { apps: apps.length };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      return { apps: apps.length, failure: { step, reason } };
+    }
   }
 
   private async readSession(session: Session): Promise<Pane[]> {
@@ -131,7 +166,7 @@ export class Rex implements PaneReader {
   /** Panes close at any time, so an answer that one does not exist is not a failed read. */
   private async readIfFound(...args: string[]): Promise<string | undefined> {
     try {
-      return await this.read(...args);
+      return await this.call(...args);
     } catch (error) {
       if (error instanceof ProgramFailure && error.exitCode === NOT_FOUND) {
         return undefined;
@@ -140,8 +175,8 @@ export class Rex implements PaneReader {
     }
   }
 
-  private read(...args: string[]): Promise<string> {
-    return this.processes.run(this.program, [...args, NEVER_START_REX], READ_TIMEOUT_MS);
+  private call(...args: string[]): Promise<string> {
+    return this.processes.run(this.program, [...args, NEVER_START_REX], CALL_TIMEOUT_MS);
   }
 }
 

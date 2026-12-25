@@ -30,6 +30,13 @@ export interface Pane extends Session {
   workingFolder?: string;
 }
 
+/** What it takes to show a pane. */
+export interface PaneAddress {
+  sessionId: string;
+  tabId: string;
+  paneId: string;
+}
+
 /** A pane as Rex lists it, before its status is read. */
 export interface ListedPane {
   paneId: string;
@@ -61,6 +68,13 @@ export function readPanes(json: string): ListedPane[] {
     isTerminal: pane['creator_name'] === 'com.superlogical.terminal',
     ...optionalText(pane, 'window_id', 'tabId'),
   }));
+}
+
+/** The IDs of the connected Rex apps on this Mac, in the order in which Rex lists them. */
+export function readApps(json: string): string[] {
+  return list(fields(JSON.parse(json))['clients'])
+    .filter(({ info, principal }) => isFields(info) && info['kind'] === 'app' && isLocal(principal))
+    .map((client) => text(client, 'client_id'));
 }
 
 export function readStatus(json: string): StatusRecord[] {
@@ -155,6 +169,11 @@ function readRecord(record: Fields): StatusRecord {
     ...optionalText(record, 'msg', 'message'),
     updatedAt: text(record, 'updated_at'),
   };
+}
+
+/** Apps on other devices reach the server over the network. */
+function isLocal(principal: unknown): boolean {
+  return isFields(principal) && principal['transport'] === 'unix';
 }
 
 function isFields(value: unknown): value is Fields {

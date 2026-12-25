@@ -7,6 +7,15 @@ interface FakeEventProcess extends StreamHandlers {
   stopped: boolean;
 }
 
+/** Whether this changes something, in contrast to the calls that only read. */
+function isAction(program: string, args: string[]): boolean {
+  return (
+    program === '/usr/bin/open' ||
+    args.includes('do') ||
+    ['focus', 'send', 'send-key'].includes(args[0] ?? '')
+  );
+}
+
 /** Stands in for the `rex` program. Read calls replay `fixtures/snapshot.json`. */
 export class FakeRex implements ProcessRunner {
   /** Every process started, in order, without the program name. */
@@ -27,6 +36,9 @@ export class FakeRex implements ProcessRunner {
     if (reply !== undefined) {
       return reply();
     }
+    if (isAction(program, args)) {
+      return Promise.resolve('');
+    }
     const call = command.replace(' --autostart=false', '');
     return call in recorded
       ? Promise.resolve(JSON.stringify(recorded[call as keyof typeof recorded]))
@@ -44,6 +56,13 @@ export class FakeRex implements ProcessRunner {
         started.stopped = true;
       },
     };
+  }
+
+  /** The commands that changed something. */
+  get actions(): string[] {
+    return this.commands.filter((command, index) =>
+      isAction(this.programs[index] ?? '', command.split(' ')),
+    );
   }
 
   get events(): FakeEventProcess {

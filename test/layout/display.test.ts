@@ -1,23 +1,19 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AgentTracker } from '../../src/agents/tracker.ts';
-import { Controller } from '../../src/layout/controller.ts';
-import type { Control, Face } from '../../src/render/faces.ts';
+import type { Control } from '../../src/render/faces.ts';
 import { Rex } from '../../src/rex/adapter.ts';
-import { FakeRex } from '../rex/fake-rex.ts';
 import { agent, agentFace, agents } from './agents.ts';
-import { control, DARK, FakeKeys } from './fake-keys.ts';
+import { control, DARK } from './fake-keys.ts';
+import { feedback, setUp } from './setup.ts';
 
 const range = (from: number, to: number) =>
   Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
 
-let keys: FakeKeys;
-let controller: Controller;
+let { keys, controller, fake } = setUp();
 
 beforeEach(() => {
   vi.useFakeTimers();
-  keys = new FakeKeys();
-  controller = new Controller();
-  controller.attachDeck(keys);
+  ({ keys, controller, fake } = setUp());
 });
 
 afterEach(() => {
@@ -136,7 +132,6 @@ describe('redrawing', () => {
 });
 
 test('a status event from Rex is on the deck within 100 ms', async () => {
-  const fake = new FakeRex();
   const connection = new Rex('/bin/rex', fake).connect({
     onSnapshot: (panes) => {
       tracker.applySnapshot(panes);
@@ -176,10 +171,8 @@ test('a status event from Rex is on the deck within 100 ms', async () => {
 });
 
 describe('pressing a key that does nothing', () => {
-  const notAvailable = (label: Control): Face => ({
-    type: 'feedback',
-    outcome: 'not-available',
-    label,
+  afterEach(() => {
+    expect(fake.commands).toEqual([]);
   });
 
   test.each<[number, Control]>([
@@ -192,7 +185,7 @@ describe('pressing a key that does nothing', () => {
     keys.takeDrawn();
     controller.press(key);
     expect(keys.takeDrawn()).toEqual([key]);
-    expect(keys.shows(key, notAvailable(name))).toBe(true);
+    expect(keys.shows(key, feedback('not-available', name))).toBe(true);
     vi.advanceTimersByTime(999);
     expect(keys.takeDrawn()).toEqual([]);
     vi.advanceTimersByTime(1);
@@ -207,7 +200,7 @@ describe('pressing a key that does nothing', () => {
     vi.advanceTimersByTime(600);
     controller.press(29);
     vi.advanceTimersByTime(999);
-    expect(keys.shows(29, notAvailable('NEXT'))).toBe(true);
+    expect(keys.shows(29, feedback('not-available', 'NEXT'))).toBe(true);
     vi.advanceTimersByTime(1);
 
     expect(keys.shows(29, control('NEXT', false))).toBe(true);
