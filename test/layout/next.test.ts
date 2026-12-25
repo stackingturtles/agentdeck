@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { agent, agentFace, agents } from './agents.ts';
+import { AGENT_KEYS, agent, agentFace, agents } from './agents.ts';
 import { control } from './fake-keys.ts';
 import { feedback, jumpTo, LOOK_UP_APP, setUp } from './setup.ts';
 
@@ -72,12 +72,12 @@ describe('the NEXT key', () => {
 
   test('reaches agents that have no key', async () => {
     controller.update(agents(26, { state: 'blocked' }));
-    await press(23);
+    await press(22);
     await press();
 
-    expect(visited()).toEqual(['a24', 'a25']);
-    for (let key = 0; key < 24; key += 1) {
-      const name = `a${String(key + 1).padStart(2, '0')}`;
+    expect(visited()).toEqual(['a21', 'a22']);
+    for (const [index, key] of AGENT_KEYS.entries()) {
+      const name = `a${String(index + 1).padStart(2, '0')}`;
       expect(keys.shows(key, agentFace(name, { state: 'blocked' }))).toBe(true);
     }
   });

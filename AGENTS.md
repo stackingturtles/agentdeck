@@ -37,15 +37,16 @@ Generated output stays in its normal place and is not committed: `dist/`, `cover
 
 ## Source layout
 
-| Folder                    | Specification module                       | Only place that may import                      |
-| ------------------------- | ------------------------------------------ | ----------------------------------------------- |
-| `src/deck/`               | M1 Deck adapter                            | `@elgato-stream-deck/*`, `@julusian/jpeg-turbo` |
-| `src/render/`             | M2 Key-face renderer                       | `@napi-rs/canvas`                               |
-| `src/rex/`                | M3 Rex adapter                             | `node:child_process`                            |
-| `src/agents/`             | M4 Agent state model and ordering          |                                                 |
-| `src/layout/`             | M5 Layout and selection controller         |                                                 |
-| `src/control/`            | M6 Control actions and prompt recognition  |                                                 |
-| `src/app/`, `src/main.ts` | M7 App shell and the command's entry point |                                                 |
+| Folder                    | Specification module                            | Only place that may import                      |
+| ------------------------- | ----------------------------------------------- | ----------------------------------------------- |
+| `src/deck/`               | M1 Deck adapter                                 | `@elgato-stream-deck/*`, `@julusian/jpeg-turbo` |
+| `src/render/`             | M2 Key-face renderer                            | `@napi-rs/canvas`                               |
+| `src/rex/`                | M3 Rex adapter                                  | `node:child_process`                            |
+| `src/agents/`             | M4 Agent state model and ordering               |                                                 |
+| `src/layout/`             | M5 Layout and selection controller              |                                                 |
+| `src/control/`            | M6 Control actions and prompt recognition       |                                                 |
+| `src/usage/`              | Claude usage figures (not in the specification) |                                                 |
+| `src/app/`, `src/main.ts` | M7 App shell and the command's entry point      |                                                 |
 
 ESLint enforces the import column. Create a folder when its first file is written. Tests mirror `src/` under `test/`; fakes and fixtures live there too, never in `src/`.
 

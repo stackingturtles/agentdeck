@@ -64,6 +64,8 @@ export class Program {
       home: homedir(),
       deckLibrary: this.watchedDeck(),
       processes: this.watchedProcesses(),
+      // The figures of the real account have no place in the evidence.
+      readUsage: () => Promise.reject(new Error('not used here')),
       onStopRequest: (handler) => {
         this.requestStop = handler;
       },

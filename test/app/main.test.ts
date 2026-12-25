@@ -15,7 +15,7 @@ function start(env: Record<string, string> = {}) {
       '--rex',
       '/usr/bin/false',
     ],
-    { env, stdio: ['ignore', 'pipe', 'inherit'] },
+    { env: { HOME: '/nonexistent', ...env }, stdio: ['ignore', 'pipe', 'inherit'] },
   );
   let output = '';
   const opened = new Promise<void>((resolve) => {

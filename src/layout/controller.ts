@@ -4,6 +4,7 @@ import { approve, deny, stop, type PaneActions } from '../control/actions.ts';
 import type { Deck } from '../deck/adapter.ts';
 import { renderFace, type Control, type Face } from '../render/faces.ts';
 import type { Rex } from '../rex/adapter.ts';
+import type { Usage } from '../usage/usage.ts';
 import {
   agentAt,
   controlAt,
@@ -48,6 +49,7 @@ export class Controller {
   private readonly feedbackTimers = new Map<FeedbackPlace, NodeJS.Timeout>();
   private brightness: number = BRIGHTNESS_LEVELS[0];
   private agents: Agent[] | undefined;
+  private usage: Usage | undefined;
   /** By pane, so that it stays with the agent when the order changes or Rex is away. */
   private selectedPaneId: string | undefined;
   /** From a press of APPROVE, DENY or STOP until its result is known. Nothing is sent meanwhile. */
@@ -85,6 +87,12 @@ export class Controller {
     this.hasNews = true;
     this.refresh();
     this.onUpdate();
+  }
+
+  /** Takes in the use of Claude, or undefined if it is not known. */
+  updateUsage(usage: Usage | undefined): void {
+    this.usage = usage;
+    this.refresh();
   }
 
   press(key: number): void {
@@ -258,6 +266,7 @@ export class Controller {
   private view(): View {
     return {
       agents: this.agents,
+      usage: this.usage,
       selectedPaneId: this.selectedPaneId,
       brightness: this.brightness,
       isAnswerPaused: this.isAnswerPaused,

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AgentTracker } from '../../src/agents/tracker.ts';
 import type { Control } from '../../src/render/faces.ts';
 import { Rex } from '../../src/rex/adapter.ts';
-import { agent, agentFace, agents } from './agents.ts';
+import { AGENT_KEYS, agent, agentFace, agents } from './agents.ts';
 import { control, DARK } from './fake-keys.ts';
 import { feedback, setUp } from './setup.ts';
 
@@ -21,14 +21,15 @@ afterEach(() => {
 });
 
 describe('agent keys', () => {
-  test.each([0, 1, 9, 24])('show %i agents in order and are dark after them', (count) => {
+  test.each([0, 1, 9, 21])('show %i agents in order and are dark after them', (count) => {
     const all = agents(count);
     controller.update(all);
 
-    for (const [key, { project }] of all.entries()) {
-      expect(keys.shows(key, agentFace(project))).toBe(true);
+    for (const [index, { project }] of all.entries()) {
+      expect(keys.shows(AGENT_KEYS[index] ?? -1, agentFace(project))).toBe(true);
     }
-    expect(keys.showing(DARK)).toEqual([...range(count, 23), 26, 28, 30]);
+    const unused = [7, 15, 23, ...AGENT_KEYS.slice(count)].toSorted((a, b) => a - b);
+    expect(keys.showing(DARK)).toEqual([...unused, 26, 28, 30]);
   });
 
   test('carry the state, kind, project, subagents and program of the agent', () => {
@@ -40,6 +41,45 @@ describe('agent keys', () => {
     const blocked = { state: 'blocked', blockedOn: 'question', subagents: 3 } as const;
     expect(keys.shows(0, agentFace('one', blocked))).toBe(true);
     expect(keys.shows(1, agentFace('two', { state: 'working', isCodex: true }))).toBe(true);
+  });
+});
+
+describe('usage keys', () => {
+  const usage = {
+    session: { percent: 12, resets: '3pm' },
+    week: { percent: 32, resets: 'Dec 31' },
+    fable: { percent: 42, resets: 'Dec 31' },
+  };
+
+  test('show the session, the week and Fable down the last column', () => {
+    controller.update(agents(21));
+    controller.updateUsage(usage);
+
+    expect(keys.shows(7, { type: 'usage', label: 'SESSION', ...usage.session })).toBe(true);
+    expect(keys.shows(15, { type: 'usage', label: 'WEEK', ...usage.week })).toBe(true);
+    expect(keys.shows(23, { type: 'usage', label: 'FABLE', ...usage.fable })).toBe(true);
+    expect(keys.showing(agentFace('a08'))).toEqual([8]);
+  });
+
+  test('say so when a limit is not given, and go dark when nothing is known', () => {
+    controller.update([]);
+    controller.updateUsage({ week: usage.week });
+    expect(keys.shows(7, { type: 'usage', label: 'SESSION' })).toBe(true);
+    controller.updateUsage(undefined);
+
+    expect(keys.shows(7, DARK)).toBe(true);
+    expect(keys.shows(15, DARK)).toBe(true);
+  });
+
+  test('only that key is drawn again when a figure changes, and pressing it does nothing', () => {
+    controller.update(agents(3));
+    controller.updateUsage(usage);
+    keys.takeDrawn();
+    controller.updateUsage({ ...usage, week: { percent: 33, resets: 'Dec 31' } });
+    controller.press(15);
+
+    expect(keys.takeDrawn()).toEqual([15]);
+    expect(fake.commands).toEqual([]);
   });
 });
 
@@ -62,15 +102,15 @@ describe('control row', () => {
     expect(keys.shows(29, control('NEXT', true))).toBe(true);
     controller.update([agent('a'), agent('b')]);
     expect(keys.shows(29, control('NEXT', false))).toBe(true);
-    controller.update([...agents(24), agent('z', { state: 'blocked' })]);
+    controller.update([...agents(21), agent('z', { state: 'blocked' })]);
 
     expect(keys.shows(29, control('NEXT', true))).toBe(true);
   });
 
   test('key 30 says how many agents have no key', () => {
     controller.update(agents(30));
-    expect(keys.shows(30, { type: 'overflow', count: 6 })).toBe(true);
-    controller.update(agents(24));
+    expect(keys.shows(30, { type: 'overflow', count: 9 })).toBe(true);
+    controller.update(agents(21));
 
     expect(keys.shows(30, DARK)).toBe(true);
   });

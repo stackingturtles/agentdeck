@@ -35,7 +35,8 @@ export interface PaneFacts {
   records: StatusRecord[];
 }
 
-const AGENT_KEYS = 24;
+/** The top three rows, less the last column, which shows the usage. */
+const AGENT_KEYS = 21;
 
 const PROGRAMS: readonly Program[] = ['claude-code', 'codex'];
 

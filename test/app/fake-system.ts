@@ -12,6 +12,7 @@ export class FakeSystem implements System {
   device = new FakeDevice();
   readonly deckLibrary = fakeLibrary(() => this.device);
   readonly processes = new FakeRex();
+  readUsage = (): Promise<string> => Promise.reject(new Error('no claude here'));
   /** What the user or the system does to stop the command. */
   requestStop: () => void = () => undefined;
   raiseInternalError: (error: unknown) => void = () => undefined;

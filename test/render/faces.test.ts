@@ -75,6 +75,8 @@ const everyFace: Face[] = [
   agent({ isSelected: true, isCodex: true, subagents: 3, project: 'a-very-long-project-name' }),
   { type: 'control', control: 'STOP', isLit: true },
   { type: 'control', control: 'BRIGHT', isLit: true, detail: '70%' },
+  { type: 'usage', label: 'SESSION' },
+  { type: 'usage', label: 'WEEK', percent: 100, resets: 'Dec 31' },
   { type: 'dark' },
   { type: 'overflow', count: 6 },
   { type: 'notice', lines: ['REX', 'NOT', 'REACHABLE'] },
@@ -205,6 +207,26 @@ describe('control face', () => {
     expect(strengthAt(at('100%').image, 12, 16)).toBeGreaterThan(80);
     expect(strengthAt(at('40%').image, 12, 16)).toBeLessThan(30);
     expect(strengthAt(at('40%').image, 12, 75)).toBeGreaterThan(80);
+  });
+});
+
+describe('usage face', () => {
+  test('shows the percentage used and when that is reset', () => {
+    const face: Face = { type: 'usage', label: 'WEEK', percent: 32, resets: 'Dec 31' };
+    expect(render(face).words).toEqual(['WEEK', '32%', 'resets', 'Dec 31']);
+    expect(render({ type: 'usage', label: 'WEEK', percent: 32 }).words).toEqual(['WEEK', '32%']);
+    expect(render({ type: 'usage', label: 'SESSION' }).words).toEqual(['SESSION', '—', 'no data']);
+  });
+
+  test.each([
+    [0, '#7EE2A8'],
+    [74, '#7EE2A8'],
+    [75, '#FFD166'],
+    [89, '#FFD166'],
+    [90, '#FF8A80'],
+    [100, '#FF8A80'],
+  ])('at %i%% has the colour %s', (percent, color) => {
+    expect(render({ type: 'usage', label: 'WEEK', percent }).texts[1]?.color).toBe(color);
   });
 });
 

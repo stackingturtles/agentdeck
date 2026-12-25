@@ -523,15 +523,15 @@ describe('agents that have a key', () => {
     return tracker.agents;
   };
 
-  test('are the first 24 in order, and the rest are counted', () => {
+  test('are the first 21 in order, and the rest are counted', () => {
     const all = agents(30);
 
     expect(all).toHaveLength(30);
-    expect(fitToKeys(all)).toEqual({ visible: all.slice(0, 24), overflow: 6 });
+    expect(fitToKeys(all)).toEqual({ visible: all.slice(0, 21), overflow: 9 });
   });
 
   test('are all of them when they fit', () => {
-    const all = agents(24);
+    const all = agents(21);
 
     expect(fitToKeys(all)).toEqual({ visible: all, overflow: 0 });
     expect(fitToKeys([])).toEqual({ visible: [], overflow: 0 });

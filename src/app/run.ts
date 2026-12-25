@@ -6,6 +6,7 @@ import { locateRex } from '../rex/locate.ts';
 import type { ProcessRunner } from '../rex/processes.ts';
 import { DeckLink } from './deck-link.ts';
 import { RexLink } from './rex-link.ts';
+import { UsageLink } from './usage-link.ts';
 
 /** What the command needs from the computer. Tests replace it. */
 export interface System {
@@ -15,6 +16,8 @@ export interface System {
   home: string;
   deckLibrary: DeckLibrary;
   processes: ProcessRunner;
+  /** Gives what Claude Code answers to `/usage`. */
+  readUsage: () => Promise<string>;
   /** Calls the handler every time the user or the system asks the command to stop. */
   onStopRequest(handler: () => void): void;
   /** Calls the handler with every error that nothing else handled. */
@@ -51,7 +54,9 @@ async function show(rex: Rex, system: System): Promise<number> {
   const controller = new Controller(rex, system.print);
   const rexLink = new RexLink(rex, controller, system.print);
   const deckLink = new DeckLink(system.deckLibrary, controller, system.print);
+  const usageLink = new UsageLink(system.readUsage, controller, system.print);
   const exitCode = await stopped;
+  usageLink.stop();
   rexLink.stop();
   await deckLink.stop();
   return exitCode;

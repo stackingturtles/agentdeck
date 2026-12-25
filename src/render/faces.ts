@@ -16,6 +16,8 @@ export type Face =
     }
   /** `detail` is a second line, such as the brightness level. */
   | { type: 'control'; control: Control; isLit: boolean; detail?: string }
+  /** Without a percentage, the limit is not in force. */
+  | { type: 'usage'; label: string; percent?: number; resets?: string }
   | { type: 'dark' }
   /** Agents that did not fit. */
   | { type: 'overflow'; count: number }
@@ -90,6 +92,9 @@ export function renderFace(face: Face, surface = createSurface()): Uint8Array {
       break;
     case 'control':
       drawControl(surface, face);
+      break;
+    case 'usage':
+      drawUsage(surface, face);
       break;
     case 'dark':
       break;
@@ -177,10 +182,43 @@ function drawControl(surface: Surface, face: Extract<Face, { type: 'control' }>)
 
 /** The bar is as full as the level, which is a percentage. */
 function drawLevel(surface: Surface, level: string): void {
-  const height = Math.max(BAR.width, (BAR.height * Number.parseInt(level, 10)) / 100);
-  surface.box({ ...BAR, y: BAR.y + BAR.height - height, height }, AMBER, 6);
+  drawGauge(surface, Number.parseInt(level, 10), AMBER);
   left(surface, 'BRIGHT', 24, LABEL_FONT, GREY);
   left(surface, level, 52, LARGE_FONT, AMBER[0]);
+}
+
+function drawUsage(surface: Surface, face: Extract<Face, { type: 'usage' }>): void {
+  const { label, percent, resets } = face;
+  drawCard(surface, EDGE, 1);
+  surface.box(BAR, OFF);
+  left(surface, label, 19, LABEL_FONT, GREY);
+  if (percent === undefined) {
+    left(surface, '—', 44, LARGE_FONT, FAINT);
+    left(surface, 'no data', 70, SMALL_FONT, GREY);
+    return;
+  }
+  const tone = usageTone(percent);
+  drawGauge(surface, percent, tone);
+  // Three digits need the smaller size.
+  left(surface, `${percent}%`, 42, percent < 100 ? LARGE_FONT : NAME_FONTS[0], tone[0]);
+  if (resets !== undefined) {
+    left(surface, 'resets', 63, SMALL_FONT, GREY);
+    left(surface, resets, 78, SMALL_FONT, WHITE);
+  }
+}
+
+/** Claude Code warns from the same percentages. */
+function usageTone(percent: number): Shade {
+  if (percent >= 90) {
+    return RED;
+  }
+  return percent >= 75 ? AMBER : GREEN;
+}
+
+/** Fills the bar from the bottom. */
+function drawGauge(surface: Surface, percent: number, tone: Shade): void {
+  const height = Math.max(BAR.width, (BAR.height * Math.min(percent, 100)) / 100);
+  surface.box({ ...BAR, y: BAR.y + BAR.height - height, height }, tone, 6);
 }
 
 function drawNotice(surface: Surface, lines: string[]): void {

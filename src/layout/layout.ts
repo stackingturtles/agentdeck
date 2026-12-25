@@ -1,11 +1,14 @@
 import { fitToKeys, type Agent, type AgentState } from '../agents/model.ts';
 import type { Control, Face } from '../render/faces.ts';
+import type { Usage } from '../usage/usage.ts';
 
 /** Everything that decides what the keys show. */
 export interface View {
   /** Undefined while Rex cannot be reached. In needs-you order, including those without a key. */
   agents: Agent[] | undefined;
   selectedPaneId: string | undefined;
+  /** Undefined while it is not known. */
+  usage: Usage | undefined;
   /** In percent. */
   brightness: number;
   /** Whether APPROVE and DENY do nothing for now, as one of them has just sent an answer. */
@@ -30,6 +33,16 @@ const CONTROL_KEYS = new Map<number, Control>([
 ]);
 const OVERFLOW_KEY = 30;
 
+/** The last column of the rows with agents. */
+const USAGE_KEYS = new Map<number, keyof Usage>([
+  [7, 'session'],
+  [15, 'week'],
+  [23, 'fable'],
+]);
+const AGENT_KEYS = Array.from({ length: 24 }, (_, key) => key).filter(
+  (key) => !USAGE_KEYS.has(key),
+);
+
 const DARK: Face = { type: 'dark' };
 const REX_UNREACHABLE: Face = { type: 'notice', lines: ['REX', 'NOT', 'REACHABLE'] };
 
@@ -44,8 +57,14 @@ export function layOut(view: View): Face[] {
   if (view.agents === undefined) {
     faces[0] = REX_UNREACHABLE;
   }
-  for (const [key, agent] of visible.entries()) {
-    faces[key] = agentFace(agent, view);
+  for (const [index, key] of AGENT_KEYS.entries()) {
+    const agent = visible[index];
+    faces[key] = agent === undefined ? (faces[key] ?? DARK) : agentFace(agent, view);
+  }
+  if (view.usage !== undefined) {
+    for (const [key, name] of USAGE_KEYS) {
+      faces[key] = { type: 'usage', label: name.toUpperCase(), ...view.usage[name] };
+    }
   }
   for (const [key, control] of CONTROL_KEYS) {
     faces[key] = controlFace(control, view);
@@ -58,7 +77,7 @@ export function layOut(view: View): Face[] {
 
 /** The agent on a key, if it is an agent key that is in use. */
 export function agentAt(key: number, { agents = [] }: View): Agent | undefined {
-  return fitToKeys(agents).visible[key];
+  return fitToKeys(agents).visible[AGENT_KEYS.indexOf(key)];
 }
 
 export function selectedAgent({ agents = [], selectedPaneId }: View): Agent | undefined {

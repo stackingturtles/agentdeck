@@ -21,6 +21,11 @@ export function agents(count: number, more: Partial<Agent> = {}): Agent[] {
   );
 }
 
+/** The keys for agents, in order. The last column of these rows shows the usage. */
+export const AGENT_KEYS = Array.from({ length: 24 }, (_, key) => key).filter(
+  (key) => key % 8 !== 7,
+);
+
 export function agentFace(
   name: string,
   more: Partial<Extract<Face, { type: 'agent' }>> = {},
