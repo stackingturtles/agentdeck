@@ -26,6 +26,9 @@ const ACTIONS = { APPROVE: approve, DENY: deny, STOP: stop };
 
 type Action = keyof typeof ACTIONS;
 
+/** In the order in which presses of BRIGHT go through them, in percent. */
+const BRIGHTNESS_LEVELS = [70, 40, 15, 100] as const;
+
 /** How long an agent gets to react to what was sent to it. */
 const REACTION_MS = 5000;
 
@@ -39,7 +42,7 @@ export class Controller {
   private readonly print: (line: string) => void;
   private readonly feedback = new Map<FeedbackPlace, Outcome>();
   private readonly feedbackTimers = new Map<FeedbackPlace, NodeJS.Timeout>();
-  private brightness = 70;
+  private brightness: number = BRIGHTNESS_LEVELS[0];
   private agents: Agent[] | undefined;
   /** By pane, so that it stays with the agent when the order changes or Rex is away. */
   private selectedPaneId: string | undefined;
@@ -95,7 +98,16 @@ export class Controller {
       this.showFeedback(control, 'not-available');
     } else if (control === 'NEXT') {
       this.selectNextBlocked();
+    } else {
+      this.changeBrightness();
     }
+  }
+
+  private changeBrightness(): void {
+    const next = BRIGHTNESS_LEVELS.findIndex((level) => level === this.brightness) + 1;
+    this.brightness = BRIGHTNESS_LEVELS[next] ?? BRIGHTNESS_LEVELS[0];
+    this.deck?.setBrightness(this.brightness);
+    this.refresh();
   }
 
   /** Does what a control says to the selected agent, shows how it went and prints it. */
