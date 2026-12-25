@@ -47,22 +47,31 @@ function colorCounts(image: Uint8Array): Map<string, number> {
   return counts;
 }
 
-function mostCommonColor(image: Uint8Array): string | undefined {
-  return [...colorCounts(image)].toSorted(([, a], [, b]) => b - a)[0]?.[0];
-}
-
-const STATE_COLORS: [AgentState, string][] = [
-  ['blocked', '#E8A200'],
-  ['error', '#C8281E'],
-  ['done', '#1E9646'],
-  ['working', '#1E50D2'],
-  ['idle', '#3A3A3A'],
+/** The colour of the status line, and one from the middle of the bar beside it. */
+const STATES: [AgentState, string][] = [
+  ['blocked', '#FFD166'],
+  ['error', '#FF8A80'],
+  ['done', '#7EE2A8'],
+  ['working', '#8DB8FF'],
+  ['idle', '#8A8E99'],
 ];
 
-const CONTROLS: Control[] = ['APPROVE', 'DENY', 'STOP', 'NEXT', 'BRIGHT'];
+const CONTROLS: [Control, string][] = [
+  ['APPROVE', '✓'],
+  ['DENY', '✕'],
+  ['STOP', '■'],
+  ['NEXT', '▶'],
+];
+
+/** How far the brightest part of a pixel is above the darkest: about 0 for greys. */
+function strengthAt(image: Uint8Array, x: number, y: number): number {
+  const start = (y * 96 + x) * 4;
+  const parts = [...image.subarray(start, start + 3)];
+  return Math.max(...parts) - Math.min(...parts);
+}
 
 const everyFace: Face[] = [
-  ...STATE_COLORS.map(([state]) => agent({ state })),
+  ...STATES.map(([state]) => agent({ state })),
   agent({ isSelected: true, isCodex: true, subagents: 3, project: 'a-very-long-project-name' }),
   { type: 'control', control: 'STOP', isLit: true },
   { type: 'control', control: 'BRIGHT', isLit: true, detail: '70%' },
@@ -92,112 +101,110 @@ test('all text keeps clear of the sides of the key', () => {
 });
 
 describe('agent face', () => {
-  test.each(STATE_COLORS)('is mostly the colour of its state: %s', (state, color) => {
-    expect(mostCommonColor(render(agent({ state })).image)).toBe(color);
-    expect(mostCommonColor(render(agent({ state, isSelected: true })).image)).toBe(color);
+  test.each(STATES)(
+    'has a bar and a status line in the colour of its state: %s',
+    (state, color) => {
+      const { image, texts } = render(agent({ state }));
+
+      expect(texts[0]?.color).toBe(color);
+      expect(colorAt(image, 12, 14)).not.toBe(colorAt(image, 30, 90));
+      if (state !== 'idle') {
+        expect(strengthAt(image, 12, 48)).toBeGreaterThan(80);
+      }
+    },
+  );
+
+  test('has a different bar for every state', () => {
+    const bars = STATES.map(([state]) => colorAt(render(agent({ state })).image, 12, 48));
+
+    expect(new Set(bars).size).toBe(STATES.length);
   });
 
-  test.each<[Partial<AgentFace>, string]>([
-    [{ state: 'blocked', blockedOn: 'permission' }, 'PERMISSION'],
-    [{ state: 'blocked', blockedOn: 'question' }, 'QUESTION'],
-    [{ state: 'blocked', blockedOn: 'sign-in' }, 'SIGN-IN'],
-    [{ state: 'blocked' }, 'BLOCKED'],
-    [{ state: 'error' }, 'ERROR'],
-    [{ state: 'done' }, 'DONE'],
-    [{ state: 'working' }, 'WORKING'],
-    [{ state: 'idle' }, 'IDLE'],
-  ])('shows the project and one word for %o: %s', (state, word) => {
-    expect(render(agent(state)).words).toEqual(['demo', word]);
+  test.each<[Partial<AgentFace>, string[]]>([
+    [{ state: 'blocked', blockedOn: 'permission' }, ['! INPUT', 'demo', 'claude', 'permission']],
+    [{ state: 'blocked', blockedOn: 'question' }, ['! INPUT', 'demo', 'claude', 'question']],
+    [{ state: 'blocked', blockedOn: 'sign-in' }, ['! INPUT', 'demo', 'claude', 'sign-in']],
+    [{ state: 'blocked' }, ['! INPUT', 'demo', 'claude', 'needs you']],
+    [{ state: 'error' }, ['✕ ERROR', 'demo', 'claude']],
+    [{ state: 'done' }, ['✓ DONE', 'demo', 'claude', 'tap = open']],
+    [{ state: 'working' }, ['◆ WORKING', 'demo', 'claude']],
+    [{ state: 'idle' }, ['○ IDLE', 'demo', 'claude']],
+    [{ isCodex: true }, ['◆ WORKING', 'demo', 'codex']],
+    [{ subagents: 1 }, ['◆ WORKING', 'demo', 'claude', '1 agent']],
+    [{ subagents: 12 }, ['◆ WORKING', 'demo', 'claude', '12 agents']],
+  ])('for %o says %j', (more, words) => {
+    expect(render(agent(more)).words).toEqual(words);
   });
 
-  test.each(STATE_COLORS)('has text that stands out: %s', (state) => {
-    const { texts } = render(agent({ state, subagents: 2, isCodex: true }));
-
-    expect(texts).toHaveLength(4);
-    expect(new Set(texts.map(({ color }) => color))).toEqual(
-      new Set([state === 'blocked' ? '#000000' : '#FFFFFF']),
-    );
-  });
-
-  test.each([
-    [0, 84],
-    [1, 60],
-    [12, 60],
-  ])('with %i subagents, cuts names wider than %i pixels', (subagents, limit) => {
-    let name = '';
-    let lastWhole = '';
-    let cut = '';
-    while (cut === '') {
-      name += 'n';
-      const [drawn] = render(agent({ project: name, subagents })).texts;
-      if (drawn?.text === name) {
-        expect(drawn.width).toBeLessThanOrEqual(limit);
-        lastWhole = name;
-      } else {
-        cut = drawn?.text ?? '';
-        expect(drawn?.width).toBeLessThanOrEqual(limit);
+  test('keeps all text between the bar and the edge', () => {
+    for (const face of everyFace.filter(({ type }) => type === 'agent')) {
+      for (const { width } of render(face).texts) {
+        expect(width).toBeLessThanOrEqual(70);
       }
     }
-
-    expect(cut).toMatch(/^n+…$/);
-    // One more letter would not have fitted, so nothing was cut too early.
-    const font = createSurface();
-    const letter = font.measure('n', '600 15px "Avenir Next Condensed"');
-    expect(lastWhole.length * letter).toBeGreaterThan(limit - letter);
   });
 
-  test('cuts between whole characters', () => {
-    const [name] = render(agent({ project: '👩‍💻'.repeat(20) })).words;
+  test.each(['api', 'webshop', 'agentdeck', 'billing-api', 'clankerball'])(
+    'shows the whole name: %s',
+    (project) => {
+      expect(render(agent({ project })).words).toContain(project);
+    },
+  );
 
-    expect(name).toMatch(/^(👩‍💻)+…$/u);
+  test('cuts a name that is too long even in the smallest size, between whole characters', () => {
+    const [, long] = render(agent({ project: 'a-very-long-project-name' })).words;
+    const [, emoji] = render(agent({ project: '👩‍💻'.repeat(20) })).words;
+
+    expect(long).toMatch(/^a-very-.*…$/);
+    expect(emoji).toMatch(/^(👩‍💻)+…$/u);
   });
 
-  test('shows a count of subagents only when there are any', () => {
-    expect(render(agent({ subagents: 1 })).words).toEqual(['demo', '1', 'WORKING']);
-    expect(render(agent({ subagents: 12 })).words).toEqual(['demo', '12', 'WORKING']);
-    expect(render(agent({ subagents: 0 })).words).toEqual(['demo', 'WORKING']);
-  });
-
-  test('says "codex" for Codex only', () => {
-    expect(render(agent({ isCodex: true })).words).toContain('codex');
-    expect(render(agent({ isCodex: false })).words).not.toContain('codex');
-  });
-
-  test('has a white border, 6 pixels wide, only when selected', () => {
-    const points: [number, number][] = [
-      [0, 0],
-      [95, 0],
-      [0, 95],
-      [95, 95],
-      [48, 2],
-      [2, 48],
-    ];
+  test('has a white border, 4 pixels wide, only when selected', () => {
+    const isWhite = (image: Uint8Array, x: number, y: number) =>
+      image.subarray((y * 96 + x) * 4, (y * 96 + x) * 4 + 3).every((part) => part >= 250);
     const selected = render(agent({ isSelected: true })).image;
-    const normal = render(agent()).image;
-    for (const [x, y] of points) {
-      expect(colorAt(selected, x, y)).toBe('#FFFFFF');
-      expect(colorAt(normal, x, y)).toBe('#1E50D2');
+    const others = [agent(), agent({ state: 'blocked' })].map((face) => render(face).image);
+    for (const [x, y] of [
+      [48, 1],
+      [1, 48],
+      [94, 48],
+      [48, 94],
+    ] as const) {
+      expect(isWhite(selected, x, y)).toBe(true);
+      expect(others.some((image) => isWhite(image, x, y))).toBe(false);
     }
-    expect(colorAt(selected, 5, 90)).toBe('#FFFFFF');
-    expect(colorAt(selected, 6, 89)).toBe('#1E50D2');
+    expect(isWhite(selected, 48, 3)).toBe(true);
+    expect(isWhite(selected, 48, 5)).toBe(false);
+  });
+
+  test('has an amber border when it needs the user', () => {
+    expect(strengthAt(render(agent({ state: 'blocked' })).image, 94, 48)).toBeGreaterThan(80);
+    expect(strengthAt(render(agent()).image, 94, 48)).toBeLessThan(30);
   });
 });
 
 describe('control face', () => {
-  test.each(CONTROLS)('%s is bright when lit and faint when dim', (control) => {
+  test.each(CONTROLS)('%s is coloured when lit and grey when dim', (control, icon) => {
     const lit = render({ type: 'control', control, isLit: true });
     const dim = render({ type: 'control', control, isLit: false });
 
-    expect(lit.texts).toMatchObject([{ text: control, color: '#FFFFFF' }]);
-    expect(mostCommonColor(lit.image)).toBe('#4A4A4A');
-    expect(dim.texts).toMatchObject([{ text: control, color: '#5A5A5A' }]);
-    expect(mostCommonColor(dim.image)).toBe('#141414');
+    expect(lit.texts).toMatchObject([{ text: icon }, { text: control, color: '#F5F6F8' }]);
+    expect(strengthAt(lit.image, 12, 48)).toBeGreaterThan(80);
+    expect(dim.texts).toMatchObject([
+      { text: icon, color: '#50535C' },
+      { text: control, color: '#50535C' },
+    ]);
+    expect(strengthAt(dim.image, 12, 48)).toBeLessThan(30);
   });
 
-  test('of brightness also shows the level', () => {
-    const { words } = render({ type: 'control', control: 'BRIGHT', isLit: true, detail: '70%' });
+  test('of brightness shows the level, and a bar that is as full', () => {
+    const at = (detail: string) =>
+      render({ type: 'control', control: 'BRIGHT', isLit: true, detail });
 
-    expect(words).toEqual(['BRIGHT', '70%']);
+    expect(at('70%').words).toEqual(['BRIGHT', '70%']);
+    expect(strengthAt(at('100%').image, 12, 16)).toBeGreaterThan(80);
+    expect(strengthAt(at('40%').image, 12, 16)).toBeLessThan(30);
+    expect(strengthAt(at('40%').image, 12, 75)).toBeGreaterThan(80);
   });
 });
 
@@ -215,17 +222,17 @@ test('an overflow face says how many more agents there are', () => {
 test.each([[['REX']], [['REX', 'NOT', 'REACHABLE']]])('a notice shows its lines: %j', (lines) => {
   const { image, texts } = render({ type: 'notice', lines });
 
-  expect(texts).toMatchObject(lines.map((text) => ({ text, color: '#FFFFFF' })));
-  expect(mostCommonColor(image)).toBe('#C8281E');
+  expect(texts).toMatchObject(lines.map((text) => ({ text, color: '#FF8A80' })));
+  expect(strengthAt(image, 94, 48)).toBeGreaterThan(80);
 });
 
 test.each([
-  ['ok', '#FFFFFF', 'DENY', '#000000'],
-  ['failed', '#C8281E', 'FAILED', '#FFFFFF'],
-  ['not-available', '#141414', 'N/A', '#FFFFFF'],
-] as const)('feedback "%s" is mostly %s and says %s', (outcome, color, text, textColor) => {
+  ['ok', ['✓', 'DENY'], '#000000', true],
+  ['failed', ['FAILED'], '#000000', true],
+  ['not-available', ['N/A'], '#9A9DA6', false],
+] as const)('feedback "%s" fills the key and says %j', (outcome, words, color, isColored) => {
   const { image, texts } = render({ type: 'feedback', outcome, label: 'DENY' });
 
-  expect(mostCommonColor(image)).toBe(color);
-  expect(texts).toMatchObject([{ text, color: textColor }]);
+  expect(texts).toMatchObject(words.map((text) => ({ text, color })));
+  expect(strengthAt(image, 10, 48) > 50).toBe(isColored);
 });

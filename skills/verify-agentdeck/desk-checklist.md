@@ -46,7 +46,7 @@ For each step, say **pass**, or say what you saw instead. If one fails, carry on
 4. In H: `desk write delta`. Watch its key.
 5. In H: `desk remove delta`. Watch its key.
 
-**Pass:** there is one key for every Claude Code and Codex pane, with the right folder name, and none for other panes. `delta` appears, says WORKING and then DONE, then says PERMISSION in amber ahead of all keys that are not amber, and disappears. Each happens within a second of the change in Rex.
+**Pass:** there is one key for every Claude Code and Codex pane, with the right folder name, and none for other panes. `delta` appears, says WORKING and then DONE, then says INPUT in amber ahead of all keys that are not amber, and disappears. Each happens within a second of the change in Rex.
 
 ## 4. Jump and border
 

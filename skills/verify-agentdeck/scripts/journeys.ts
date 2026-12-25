@@ -109,7 +109,7 @@ export async function agentKeys({ report, rex, server }: Setting): Promise<void>
   await beta.askToWrite('one.txt');
   await report.checkWithin(
     'agents-order',
-    'an agent that asks for permission says PERMISSION, ahead of the others',
+    'an agent that asks for permission says INPUT, ahead of the others',
     1000,
     () =>
       program.keyOf('beta', 'blocked', PERMISSION) === 0 && program.keyOf('alpha', 'done') === 1,
