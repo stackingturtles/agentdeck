@@ -39,7 +39,7 @@ Each file has a title, a paragraph on what the user sees, and these sections: `S
 
 These have only automated tests (`make test`), or evidence from when they were built:
 
-- More than 24 agents, and presses while the deck is being redrawn.
+- More than 21 agents, and presses while the deck is being redrawn.
 - Events still arriving after 30 minutes. Checked once, during Coding.
 - Five approvals in a row without a change of the permission mode. Checked once, for every known prompt, during Coding. The journeys check one.
 - Bash and edit prompts. The journeys use the prompt for writing a file.
