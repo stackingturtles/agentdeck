@@ -75,7 +75,7 @@ Profile `agentdeck-typescript-v1`, implemented in `tools/crap/`:
 - **Setup** (coder) configures the tooling described here. **Coding** (coder, on the Opus model) follows the build plan, tests every acceptance criterion, simplifies with `code-simplifier`, passes the four gates above and maintains the verification skill. **Reviewing** (reviewer) checks the exact candidate in six steps: code review, acceptance-criterion tests, `make quality-crap`, verification-skill relevance, running that skill, `make dependency-audit`. The reviewer reports; the coder makes every fix.
 - One writer at a time in this checkout.
 
-**Verification skill.** `skills/verify-agentdeck/SKILL.md`, with its feature map in `skills/verify-agentdeck/features/`. It does not exist yet. The coder creates it at the end of Coding with `create-verification-skill`, and later updates it with `maintain-verification-skill`.
+**Verification skill.** `skills/verify-agentdeck/SKILL.md`, with its feature map in `skills/verify-agentdeck/features/`. `node skills/verify-agentdeck/scripts/verify.ts all` runs the journeys that need no person, on the real deck and a separate Rex server; `desk-checklist.md` is for the user at the desk. Evidence goes to `reports/verify/`. The coder keeps it current with `maintain-verification-skill` when behaviour changes. Its scripts are covered by lint, static analysis and formatting, but are not in the CRAP scope, which is `src/`.
 
 ## Limits on what agents may do
 

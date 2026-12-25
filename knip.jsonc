@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  "entry": ["src/main.ts", "tools/crap/cli.ts"],
-  "project": ["src/**/*.ts", "test/**/*.ts", "tools/**/*.ts"],
+  "entry": ["src/main.ts", "tools/crap/cli.ts", "skills/verify-agentdeck/scripts/{verify,desk}.ts"],
+  "project": ["src/**/*.ts", "test/**/*.ts", "tools/**/*.ts", "skills/**/*.ts"],
   "vitest": { "config": ["vitest.config.ts", "tools/crap/vitest.config.ts"] },
   "ignoreDependencies": [
     "prettier", // only the Makefile runs it
