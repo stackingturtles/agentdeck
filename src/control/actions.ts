@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { mainRecord, type Agent } from '../agents/model.ts';
 import { messageOf } from '../errors.ts';
 import type { Rex } from '../rex/adapter.ts';
@@ -17,14 +18,17 @@ type Answer =
 
 const PANE_GONE: Answer = { result: 'failed', reason: 'the pane no longer exists' };
 
-/** Says yes, once, to the permission prompt an agent is showing now, if it is a known one. */
-export function approve(rex: PaneActions, agent: Agent): Promise<Answer> {
-  return answer(rex, agent, ({ approvalKeys }) => approvalKeys);
+/**
+ * Says yes, once, to the permission prompt an agent is showing now, if it is a known one.
+ * `onSend` is called when keys are about to be sent, and not if none are.
+ */
+export function approve(rex: PaneActions, agent: Agent, onSend: () => void): Promise<Answer> {
+  return answer(rex, agent, onSend, ({ approvalKeys }) => approvalKeys);
 }
 
 /** Refuses the permission prompt an agent is showing now, if Escape is known to do just that. */
-export function deny(rex: PaneActions, agent: Agent): Promise<Answer> {
-  return answer(rex, agent, ({ escapeProven }) => (escapeProven ? ['Escape'] : undefined));
+export function deny(rex: PaneActions, agent: Agent, onSend: () => void): Promise<Answer> {
+  return answer(rex, agent, onSend, ({ escapeProven }) => (escapeProven ? ['Escape'] : undefined));
 }
 
 /** Interrupts an agent that is working now. Escape would mean something else to an idle one. */
@@ -48,14 +52,15 @@ export async function stop(rex: PaneActions, { sessionId, paneId }: Agent): Prom
 async function answer(
   rex: PaneActions,
   { sessionId, paneId }: Agent,
+  onSend: () => void,
   keysFor: (shape: PromptShape) => string[] | undefined,
 ): Promise<Answer> {
   try {
-    const [records, screen] = await Promise.all([
-      rex.readStatus(sessionId, paneId),
-      rex.readScreen(sessionId, paneId),
-    ]);
-    if (records === undefined || screen === undefined) {
+    // The text belongs to the prompt in the status only if that is the same before and after it.
+    const earlier = await rex.readStatus(sessionId, paneId);
+    const screen = await rex.readScreen(sessionId, paneId);
+    const records = await rex.readStatus(sessionId, paneId);
+    if (earlier === undefined || screen === undefined || records === undefined) {
       return PANE_GONE;
     }
     const before = mainRecord(records);
@@ -63,10 +68,12 @@ async function answer(
     if (before === undefined || prompt.result === 'not-blocked') {
       return { result: 'not-available' };
     }
-    const keys = prompt.result === 'recognised' ? keysFor(prompt.shape) : undefined;
+    const isSamePrompt = isDeepStrictEqual(mainRecord(earlier), before);
+    const keys = isSamePrompt && prompt.result === 'recognised' ? keysFor(prompt.shape) : undefined;
     if (keys === undefined) {
       return { result: 'unrecognised' };
     }
+    onSend();
     await rex.sendKeys(sessionId, paneId, keys);
     return { result: 'sent', hasWorked: (now) => isAnswered(before, now) };
   } catch (error) {

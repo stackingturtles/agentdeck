@@ -8,6 +8,8 @@ export interface View {
   selectedPaneId: string | undefined;
   /** In percent. */
   brightness: number;
+  /** Whether APPROVE and DENY do nothing for now, as one of them has just sent an answer. */
+  isAnswerPaused: boolean;
   /** What to show for a moment in place of a key's normal face. */
   feedback: ReadonlyMap<FeedbackPlace, Outcome>;
 }
@@ -68,7 +70,7 @@ export function isLit(control: Control, view: View): boolean {
   switch (control) {
     case 'APPROVE':
     case 'DENY':
-      return isClaudeCodeIn('blocked', view);
+      return !view.isAnswerPaused && isClaudeCodeIn('blocked', view);
     case 'STOP':
       return isClaudeCodeIn('working', view);
     case 'NEXT':

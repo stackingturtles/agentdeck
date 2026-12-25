@@ -30,6 +30,9 @@ type Action = keyof typeof ACTIONS;
 /** In the order in which presses of BRIGHT go through them, in percent. */
 const BRIGHTNESS_LEVELS = [70, 40, 15, 100] as const;
 
+/** After an answer, so that a quick second press cannot answer a next prompt that nobody has seen. */
+const ANSWER_PAUSE_MS = 1000;
+
 /** How long an agent gets to react to what was sent to it. */
 const REACTION_MS = 5000;
 
@@ -49,6 +52,8 @@ export class Controller {
   private selectedPaneId: string | undefined;
   /** From a press of APPROVE, DENY or STOP until its result is known. Nothing is sent meanwhile. */
   private isActing = false;
+  /** From the sending of an answer. APPROVE and DENY are ignored meanwhile. */
+  private isAnswerPaused = false;
   /** Called after every update from Rex. */
   private onUpdate: () => void = () => undefined;
   private lastJump: Promise<unknown> = Promise.resolve();
@@ -113,6 +118,9 @@ export class Controller {
 
   /** Does what a control says to the selected agent, shows how it went and prints it. */
   private async act(control: Action): Promise<void> {
+    if (this.isAnswerPaused && control !== 'STOP') {
+      return;
+    }
     const agent = selectedAgent(this.view());
     if (agent === undefined || this.isActing || !isLit(control, this.view())) {
       this.showFeedback(control, 'not-available');
@@ -126,9 +134,16 @@ export class Controller {
 
   /** Gives the outcome to print. */
   private async carryOut(control: Action, agent: Agent): Promise<string> {
-    const answer = await ACTIONS[control](this.rex, agent);
+    const answer = await ACTIONS[control](this.rex, agent, () => {
+      this.pauseAnswers();
+    });
     switch (answer.result) {
       case 'unrecognised':
+        if (this.selectedPaneId !== agent.paneId) {
+          // The user has gone on to another agent, and Rex must stay with that one.
+          this.showFeedback(control, 'not-available');
+          return 'not available';
+        }
         return (await this.jump(agent, control)) ? 'jumped' : 'failed';
       case 'not-available':
         this.showFeedback(control, 'not-available');
@@ -142,6 +157,18 @@ export class Controller {
         return hasWorked ? 'sent' : 'failed (sent, but the agent did not react within 5 seconds)';
       }
     }
+  }
+
+  private pauseAnswers(): void {
+    this.isAnswerPaused = true;
+    for (const control of ['APPROVE', 'DENY'] as const) {
+      this.endFeedback(control);
+    }
+    this.refresh();
+    setTimeout(() => {
+      this.isAnswerPaused = false;
+      this.refresh();
+    }, ANSWER_PAUSE_MS);
   }
 
   /** Whether what Rex reports about the agent meets the condition within the reaction time. */
@@ -211,16 +238,21 @@ export class Controller {
   }
 
   private showFeedback(place: FeedbackPlace, outcome: Outcome): void {
-    clearTimeout(this.feedbackTimers.get(place));
+    this.endFeedback(place);
     this.feedback.set(place, outcome);
     this.feedbackTimers.set(
       place,
       setTimeout(() => {
-        this.feedback.delete(place);
+        this.endFeedback(place);
         this.refresh();
       }, FEEDBACK_MS[outcome]),
     );
     this.refresh();
+  }
+
+  private endFeedback(place: FeedbackPlace): void {
+    clearTimeout(this.feedbackTimers.get(place));
+    this.feedback.delete(place);
   }
 
   private view(): View {
@@ -228,6 +260,7 @@ export class Controller {
       agents: this.agents,
       selectedPaneId: this.selectedPaneId,
       brightness: this.brightness,
+      isAnswerPaused: this.isAnswerPaused,
       feedback: this.feedback,
     };
   }

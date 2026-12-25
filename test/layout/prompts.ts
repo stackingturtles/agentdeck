@@ -26,12 +26,18 @@ export function report(message: string, minute: string): Pick<Agent, 'message' |
   return { message, reportedAt: `2026-12-25T${minute}:00Z` };
 }
 
-/** Makes the fake Rex answer that the agent shows this captured prompt, with message A. */
-export function showPrompt(fake: FakeRex, name: string, record: Record<string, unknown> = {}) {
+/** What Rex answers about an agent that shows this captured prompt. */
+export function readCapture(name: string, record: Record<string, unknown> = {}) {
   const file = new URL(`../control/fixtures/${name}.json`, import.meta.url);
   const { status, visibleText } = JSON.parse(readFileSync(file, 'utf8')) as Capture;
   const said = { msg: 'A', updated_at: '2026-12-25T10:00:00Z' };
   const records = status.records.map((original) => ({ ...original, ...said, ...record }));
-  fake.replies.set(READ_STATUS, () => Promise.resolve(JSON.stringify({ records })));
-  fake.replies.set(READ_SCREEN, () => Promise.resolve(`${visibleText.join('\n')}\n`));
+  return { status: JSON.stringify({ records }), screen: `${visibleText.join('\n')}\n` };
+}
+
+/** Makes the fake Rex answer that the agent shows this captured prompt, with message A. */
+export function showPrompt(fake: FakeRex, name: string, record: Record<string, unknown> = {}) {
+  const { status, screen } = readCapture(name, record);
+  fake.replies.set(READ_STATUS, () => Promise.resolve(status));
+  fake.replies.set(READ_SCREEN, () => Promise.resolve(screen));
 }

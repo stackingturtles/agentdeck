@@ -1,6 +1,11 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
-  "entry": ["src/main.ts", "tools/crap/cli.ts", "skills/verify-agentdeck/scripts/{verify,desk}.ts"],
+  "entry": [
+    "src/main.ts",
+    "tools/crap/cli.ts",
+    "skills/verify-agentdeck/scripts/{verify,desk}.ts",
+    "test/app/fake-deck-library.ts", // loaded into a process that a test starts
+  ],
   "project": ["src/**/*.ts", "test/**/*.ts", "tools/**/*.ts", "skills/**/*.ts"],
   "vitest": { "config": ["vitest.config.ts", "tools/crap/vitest.config.ts"] },
   "ignoreDependencies": [

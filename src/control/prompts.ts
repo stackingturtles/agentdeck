@@ -87,8 +87,10 @@ export function readPrompt(records: StatusRecord[], visibleText: string): Prompt
  * command being asked about, and those can contain anything, including the text of a prompt.
  */
 function findShape(visibleText: string): PromptShape | undefined {
-  const lines = visibleText.split('\n').map((line) => line.trim());
-  const prompt = lines.slice(lines.findLastIndex((line) => /^─{10,}$/.test(line)) + 1);
+  const lines = visibleText.split('\n').map((line) => line.trimEnd());
+  // Claude Code indents a command, so a line in its text cannot be taken for the one above the title.
+  const top = lines.findLastIndex((line) => /^─{10,}$/.test(line));
+  const prompt = lines.slice(top + 1).map((line) => line.trim());
   const details = prompt.findLastIndex((line) => /^╌{10,}$/.test(line));
   const question = prompt
     .slice(details + 1)

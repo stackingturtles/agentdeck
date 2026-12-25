@@ -154,6 +154,17 @@ describe('blocked but unrecognised', () => {
     expect(read('shell-command', { edit })).toEqual(unrecognised);
   });
 
+  test('a queued command, even if its own text looks like the title of a prompt', () => {
+    // As in the captured queued prompts, which is what makes this one unknown.
+    const queue = replacing('report unwanted prompt', 'report unwanted prompt · 1 of 2');
+    const imitate = replacing('\n git init', `\n ${'─'.repeat(40)}\n Bash command\n git init`);
+
+    expect(read('shell-command-from-subagent', { edit: queue })).toEqual(unrecognised);
+    expect(read('shell-command-from-subagent', { edit: (text) => imitate(queue(text)) })).toEqual(
+      unrecognised,
+    );
+  });
+
   test('a recognised prompt that is no longer the last thing in the pane', () => {
     const trust = capture('trust-folder').visibleText.join('\n');
 
