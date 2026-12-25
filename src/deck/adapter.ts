@@ -34,7 +34,7 @@ export type DeckDevice = Pick<
   'modelInfo' | 'on' | 'fillKeyBuffer' | 'setBrightness' | 'clearPanel' | 'resetToLogo' | 'close'
 >;
 
-const installedLibrary: DeckLibrary = {
+export const deckLibrary: DeckLibrary = {
   async list() {
     const devices = await listStreamDecks();
     return devices.map(({ path, modelInfo }) => ({ path, model: modelInfo.id }));
@@ -44,10 +44,7 @@ const installedLibrary: DeckLibrary = {
 };
 
 /** Takes over the first Stream Deck XL. No other program can use it until it is closed. */
-export async function openDeck(
-  handlers: DeckHandlers,
-  library = installedLibrary,
-): Promise<OpenResult> {
+export async function openDeck(handlers: DeckHandlers, library = deckLibrary): Promise<OpenResult> {
   let device: DeckDevice;
   try {
     const xl = (await library.list()).find(({ model }) => model === 'xl');

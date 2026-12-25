@@ -11,13 +11,16 @@ interface FakeEventProcess extends StreamHandlers {
 export class FakeRex implements ProcessRunner {
   /** Every process started, in order, without the program name. */
   readonly commands: string[] = [];
+  /** The program of each of those. */
+  readonly programs: string[] = [];
   readonly timeouts: number[] = [];
   readonly eventProcesses: FakeEventProcess[] = [];
   /** Replies that differ from the recording. */
   readonly replies = new Map<string, () => Promise<string>>();
 
-  run(_program: string, args: string[], timeoutMs: number): Promise<string> {
+  run(program: string, args: string[], timeoutMs: number): Promise<string> {
     const command = args.join(' ');
+    this.programs.push(program);
     this.commands.push(command);
     this.timeouts.push(timeoutMs);
     const reply = this.replies.get(command);
@@ -30,8 +33,9 @@ export class FakeRex implements ProcessRunner {
       : Promise.reject(new Error(`not recorded: ${command}`));
   }
 
-  start(_program: string, args: string[], handlers: StreamHandlers): RunningProcess {
+  start(program: string, args: string[], handlers: StreamHandlers): RunningProcess {
     const command = args.join(' ');
+    this.programs.push(program);
     this.commands.push(command);
     const started = { ...handlers, command, stopped: false };
     this.eventProcesses.push(started);
