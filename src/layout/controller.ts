@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Agent } from '../agents/model.ts';
-import { approve, deny, type PaneActions } from '../control/actions.ts';
+import { approve, deny, stop, type PaneActions } from '../control/actions.ts';
 import type { Deck } from '../deck/adapter.ts';
 import { renderFace, type Control, type Face } from '../render/faces.ts';
 import type { Rex } from '../rex/adapter.ts';
@@ -22,7 +22,7 @@ export type RexActions = Pick<Rex, 'jumpTo'> & PaneActions;
 
 const FEEDBACK_MS: Record<Outcome, number> = { ok: 300, failed: 1000, 'not-available': 1000 };
 /** What the keys that act on the selected agent do. */
-const ACTIONS = { APPROVE: approve, DENY: deny };
+const ACTIONS = { APPROVE: approve, DENY: deny, STOP: stop };
 
 type Action = keyof typeof ACTIONS;
 
@@ -117,7 +117,7 @@ export class Controller {
     switch (answer.result) {
       case 'unrecognised':
         return (await this.jump(agent, control)) ? 'jumped' : 'failed';
-      case 'not-blocked':
+      case 'not-available':
         this.showFeedback(control, 'not-available');
         return 'not available';
       case 'failed':

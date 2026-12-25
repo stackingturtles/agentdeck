@@ -69,12 +69,12 @@ export function isLit(control: Control, view: View): boolean {
     case 'APPROVE':
     case 'DENY':
       return isClaudeCodeIn('blocked', view);
+    case 'STOP':
+      return isClaudeCodeIn('working', view);
     case 'NEXT':
       return (view.agents ?? []).some(({ state }) => state === 'blocked');
     case 'BRIGHT':
       return true;
-    default:
-      return false;
   }
 }
 

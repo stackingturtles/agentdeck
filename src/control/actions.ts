@@ -11,8 +11,11 @@ type Answer =
   /** `hasWorked` tells, from what Rex reports next about the agent, whether it reacted. */
   | { result: 'sent'; hasWorked: (now: Agent | undefined) => boolean }
   | { result: 'unrecognised' }
-  | { result: 'not-blocked' }
+  /** The agent is not in a state for this. */
+  | { result: 'not-available' }
   | { result: 'failed'; reason: string };
+
+const PANE_GONE: Answer = { result: 'failed', reason: 'the pane no longer exists' };
 
 /** Says yes, once, to the permission prompt an agent is showing now, if it is a known one. */
 export function approve(rex: PaneActions, agent: Agent): Promise<Answer> {
@@ -22,6 +25,24 @@ export function approve(rex: PaneActions, agent: Agent): Promise<Answer> {
 /** Refuses the permission prompt an agent is showing now, if Escape is known to do just that. */
 export function deny(rex: PaneActions, agent: Agent): Promise<Answer> {
   return answer(rex, agent, ({ escapeProven }) => (escapeProven ? ['Escape'] : undefined));
+}
+
+/** Interrupts an agent that is working now. Escape would mean something else to an idle one. */
+export async function stop(rex: PaneActions, { sessionId, paneId }: Agent): Promise<Answer> {
+  try {
+    const records = await rex.readStatus(sessionId, paneId);
+    if (records === undefined) {
+      return PANE_GONE;
+    }
+    const before = mainRecord(records);
+    if (before?.state !== 'working' || before.effectiveProgram !== 'claude-code') {
+      return { result: 'not-available' };
+    }
+    await rex.sendKeys(sessionId, paneId, ['Escape']);
+    return { result: 'sent', hasWorked: (now) => isStopped(before, now) };
+  } catch (error) {
+    return { result: 'failed', reason: messageOf(error) };
+  }
 }
 
 async function answer(
@@ -35,12 +56,12 @@ async function answer(
       rex.readScreen(sessionId, paneId),
     ]);
     if (records === undefined || screen === undefined) {
-      return { result: 'failed', reason: 'the pane no longer exists' };
+      return PANE_GONE;
     }
     const before = mainRecord(records);
     const prompt = readPrompt(records, screen);
     if (before === undefined || prompt.result === 'not-blocked') {
-      return { result: 'not-blocked' };
+      return { result: 'not-available' };
     }
     const keys = prompt.result === 'recognised' ? keysFor(prompt.shape) : undefined;
     if (keys === undefined) {
@@ -61,6 +82,10 @@ function isAnswered(before: StatusRecord, now: Agent | undefined): boolean {
       now.message !== before.message ||
       now.reportedAt !== before.updatedAt)
   );
+}
+
+function isStopped(before: StatusRecord, now: Agent | undefined): boolean {
+  return !isOlder(now, before) && now?.state !== 'working';
 }
 
 /**
