@@ -1,4 +1,5 @@
 import { listStreamDecks, openStreamDeck, type StreamDeck } from '@elgato-stream-deck/node';
+import { messageOf } from '../errors.ts';
 
 /** What a deck reports. After `onLost`, or after `close()`, nothing more is called. */
 export interface DeckHandlers {
@@ -53,7 +54,7 @@ export async function openDeck(handlers: DeckHandlers, library = deckLibrary): P
     }
     device = await library.open(xl.path);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = messageOf(error);
     return /exclusive access|already open/i.test(message)
       ? { result: 'in-use' }
       : { result: 'failed', message };
@@ -158,7 +159,7 @@ export class Deck {
   private lose(error: unknown): void {
     if (this.isOpen) {
       this.isOpen = false;
-      this.handlers.onLost(error instanceof Error ? error.message : String(error));
+      this.handlers.onLost(messageOf(error));
     }
   }
 }

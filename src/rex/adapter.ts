@@ -1,3 +1,4 @@
+import { messageOf } from '../errors.ts';
 import {
   readApps,
   readEvent,
@@ -101,6 +102,16 @@ export class Rex implements PaneReader {
     return reply === undefined ? undefined : readForegroundFolder(reply);
   }
 
+  /** The text that a pane shows. Gives nothing if the pane no longer exists. */
+  readScreen(sessionId: string, paneId: string): Promise<string | undefined> {
+    return this.readIfFound('capture', '-s', sessionId, '-b', paneId, '--trim');
+  }
+
+  /** Presses keys in a pane, given by their Rex names. Rejects if that fails. */
+  async sendKeys(sessionId: string, paneId: string, keys: string[]): Promise<void> {
+    await this.call('send-key', '-s', sessionId, '-b', paneId, ...keys);
+  }
+
   /**
    * Shows a pane in the Rex app and brings the app to the front. Stops at the first step that
    * fails. The app gets a new ID every time it connects, so it is looked up each time.
@@ -123,7 +134,7 @@ export class Rex implements PaneReader {
       await this.processes.run('/usr/bin/open', ['-a', 'Rex'], CALL_TIMEOUT_MS);
       return { apps: apps.length };
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = messageOf(error);
       return { apps: apps.length, failure: { step, reason } };
     }
   }

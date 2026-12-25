@@ -1,4 +1,4 @@
-import { fitToKeys, type Agent } from '../agents/model.ts';
+import { fitToKeys, type Agent, type AgentState } from '../agents/model.ts';
 import type { Control, Face } from '../render/faces.ts';
 
 /** Everything that decides what the keys show. */
@@ -59,16 +59,28 @@ export function agentAt(key: number, { agents = [] }: View): Agent | undefined {
   return fitToKeys(agents).visible[key];
 }
 
+export function selectedAgent({ agents = [], selectedPaneId }: View): Agent | undefined {
+  return agents.find(({ paneId }) => paneId === selectedPaneId);
+}
+
 /** Whether pressing the key would do something. */
-export function isLit(control: Control, { agents = [] }: View): boolean {
+export function isLit(control: Control, view: View): boolean {
   switch (control) {
+    case 'APPROVE':
+      return isClaudeCodeIn('blocked', view);
     case 'NEXT':
-      return agents.some(({ state }) => state === 'blocked');
+      return (view.agents ?? []).some(({ state }) => state === 'blocked');
     case 'BRIGHT':
       return true;
     default:
       return false;
   }
+}
+
+/** Control keys never act on Codex agents. */
+function isClaudeCodeIn(state: AgentState, view: View): boolean {
+  const selected = selectedAgent(view);
+  return selected?.program === 'claude-code' && selected.state === state;
 }
 
 function agentFace(agent: Agent, view: View): Face {

@@ -20,6 +20,9 @@ export interface Agent {
   /** Absent when the agent is not blocked, or did not say on what. */
   blockedOn?: BlockedOn;
   subagents: number;
+  /** From the agent's last report about itself, if it has made one. */
+  message?: string;
+  reportedAt?: string;
 }
 
 /** What is known about a pane, whether or not there is an agent in it. */
@@ -73,6 +76,8 @@ export function toAgent({ tabId, records, ...pane }: PaneFacts): Agent | undefin
     state,
     ...(blockedOn !== undefined && { blockedOn }),
     subagents: records.filter(isActiveTask).length,
+    ...(main?.message !== undefined && { message: main.message }),
+    ...(main !== undefined && { reportedAt: main.updatedAt }),
   };
 }
 

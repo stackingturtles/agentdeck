@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Agent } from '../agents/model.ts';
+import { approve, type PaneActions } from '../control/actions.ts';
 import type { Deck } from '../deck/adapter.ts';
 import { renderFace, type Control, type Face } from '../render/faces.ts';
 import type { Rex } from '../rex/adapter.ts';
@@ -8,6 +9,7 @@ import {
   controlAt,
   isLit,
   layOut,
+  selectedAgent,
   type FeedbackPlace,
   type Outcome,
   type View,
@@ -16,9 +18,20 @@ import {
 export type Keys = Pick<Deck, 'draw' | 'setBrightness'>;
 
 /** What the controller asks of Rex. */
-export type RexActions = Pick<Rex, 'jumpTo'>;
+export type RexActions = Pick<Rex, 'jumpTo'> & PaneActions;
 
-const NOTICE_MS = 1000;
+const FEEDBACK_MS: Record<Outcome, number> = { ok: 300, failed: 1000, 'not-available': 1000 };
+/** What the keys that act on the selected agent do. */
+const ACTIONS = { APPROVE: approve };
+
+type Action = keyof typeof ACTIONS;
+
+/** How long an agent gets to react to what was sent to it. */
+const REACTION_MS = 5000;
+
+function isAction(control: Control): control is Action {
+  return control in ACTIONS;
+}
 
 /** Decides what the keys show and what pressing them does. */
 export class Controller {
@@ -30,6 +43,10 @@ export class Controller {
   private agents: Agent[] | undefined;
   /** By pane, so that it stays with the agent when the order changes or Rex is away. */
   private selectedPaneId: string | undefined;
+  /** From a press of APPROVE until its result is known, so that nothing is sent twice. */
+  private isActing = false;
+  /** Called after every update from Rex. */
+  private onUpdate: () => void = () => undefined;
   private lastJump: Promise<unknown> = Promise.resolve();
   /** False until the first news from Rex, so that the keys are not drawn twice at the start. */
   private hasNews = false;
@@ -58,6 +75,7 @@ export class Controller {
     }
     this.hasNews = true;
     this.refresh();
+    this.onUpdate();
   }
 
   press(key: number): void {
@@ -71,10 +89,75 @@ export class Controller {
   }
 
   private pressControl(control: Control): void {
-    if (!isLit(control, this.view())) {
-      this.showFeedback(control, 'not-available', NOTICE_MS);
+    if (isAction(control)) {
+      void this.act(control);
+    } else if (!isLit(control, this.view())) {
+      this.showFeedback(control, 'not-available');
     } else if (control === 'NEXT') {
       this.selectNextBlocked();
+    }
+  }
+
+  /** Does what a control says to the selected agent, shows how it went and prints it. */
+  private async act(control: Action): Promise<void> {
+    const agent = selectedAgent(this.view());
+    if (agent === undefined || this.isActing || !isLit(control, this.view())) {
+      this.showFeedback(control, 'not-available');
+      this.report(control, agent, 'not available');
+      return;
+    }
+    this.isActing = true;
+    this.report(control, agent, await this.carryOut(control, agent));
+    this.isActing = false;
+  }
+
+  /** Gives the outcome to print. */
+  private async carryOut(control: Action, agent: Agent): Promise<string> {
+    const answer = await ACTIONS[control](this.rex, agent);
+    switch (answer.result) {
+      case 'unrecognised':
+        return (await this.jump(agent, control)) ? 'jumped' : 'failed';
+      case 'not-blocked':
+        this.showFeedback(control, 'not-available');
+        return 'not available';
+      case 'failed':
+        this.showFeedback(control, 'failed');
+        return `failed (${answer.reason})`;
+      case 'sent': {
+        const hasWorked = await this.waitFor(agent, answer.hasWorked);
+        this.showFeedback(control, hasWorked ? 'ok' : 'failed');
+        return hasWorked ? 'sent' : 'failed (sent, but the agent did not react within 5 seconds)';
+      }
+    }
+  }
+
+  /** Whether what Rex reports about the agent meets the condition within the reaction time. */
+  private waitFor(
+    { paneId }: Agent,
+    condition: (now: Agent | undefined) => boolean,
+  ): Promise<boolean> {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        finish(false);
+      }, REACTION_MS);
+      const finish = (isMet: boolean) => {
+        clearTimeout(timer);
+        this.onUpdate = () => undefined;
+        resolve(isMet);
+      };
+      this.onUpdate = () => {
+        // While Rex cannot be reached, nothing is known about the agent.
+        if (this.agents && condition(this.agents.find((agent) => agent.paneId === paneId))) {
+          finish(true);
+        }
+      };
+      this.onUpdate();
+    });
+  }
+
+  private report(control: Control, agent: Agent | undefined, outcome: string): void {
+    if (agent !== undefined) {
+      this.print(`${control} ${agent.project} ${agent.paneId}: ${outcome}`);
     }
   }
 
@@ -95,7 +178,8 @@ export class Controller {
     void this.jump(agent, place);
   }
 
-  private async jump(agent: Agent, place: FeedbackPlace): Promise<void> {
+  /** Gives whether it worked. */
+  private async jump(agent: Agent, place: FeedbackPlace): Promise<boolean> {
     // One at a time, so that after quick presses Rex ends up at the last one.
     const jump = this.lastJump.then(() => this.rex.jumpTo(agent));
     this.lastJump = jump;
@@ -108,11 +192,12 @@ export class Controller {
         `Could not show the pane in Rex: ${failure.step} failed (${failure.reason}). ` +
           'Remote Control must be on in the Rex app.',
       );
-      this.showFeedback(place, 'failed', NOTICE_MS);
+      this.showFeedback(place, 'failed');
     }
+    return failure === undefined;
   }
 
-  private showFeedback(place: FeedbackPlace, outcome: Outcome, durationMs: number): void {
+  private showFeedback(place: FeedbackPlace, outcome: Outcome): void {
     clearTimeout(this.feedbackTimers.get(place));
     this.feedback.set(place, outcome);
     this.feedbackTimers.set(
@@ -120,7 +205,7 @@ export class Controller {
       setTimeout(() => {
         this.feedback.delete(place);
         this.refresh();
-      }, durationMs),
+      }, FEEDBACK_MS[outcome]),
     );
     this.refresh();
   }

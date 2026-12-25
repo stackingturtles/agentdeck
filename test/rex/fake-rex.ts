@@ -1,4 +1,9 @@
-import type { ProcessRunner, RunningProcess, StreamHandlers } from '../../src/rex/processes.ts';
+import {
+  ProgramFailure,
+  type ProcessRunner,
+  type RunningProcess,
+  type StreamHandlers,
+} from '../../src/rex/processes.ts';
 import recorded from './fixtures/snapshot.json' with { type: 'json' };
 
 /** The event process, as started by the adapter. The test decides what it prints and when. */
@@ -56,6 +61,11 @@ export class FakeRex implements ProcessRunner {
         started.stopped = true;
       },
     };
+  }
+
+  /** Makes a command fail in the way `rex` does, with this exit code. */
+  fail(command: string, exitCode: number): void {
+    this.replies.set(command, () => Promise.reject(new ProgramFailure('failed', exitCode)));
   }
 
   /** The commands that changed something. */

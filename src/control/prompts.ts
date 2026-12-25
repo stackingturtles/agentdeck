@@ -1,3 +1,4 @@
+import { mainRecord } from '../agents/model.ts';
 import type { StatusRecord } from '../rex/messages.ts';
 
 /** A kind of Claude Code permission prompt that has been proven safe to answer from the deck. */
@@ -70,7 +71,7 @@ export const RECOGNISED_PROMPTS: readonly PromptShape[] = [
 
 /** Decides which prompt, if any, a pane is showing. Anything not proven is unrecognised. */
 export function readPrompt(records: StatusRecord[], visibleText: string): PromptReading {
-  const main = records.find(({ id }) => id === '');
+  const main = mainRecord(records);
   if (main?.state !== 'blocked') {
     return { result: 'not-blocked' };
   }

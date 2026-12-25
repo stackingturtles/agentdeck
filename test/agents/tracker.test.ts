@@ -95,6 +95,7 @@ describe('which panes are agents', () => {
       project: 'a',
       state: 'working',
       subagents: 0,
+      reportedAt: '10:00',
     });
   });
 
@@ -218,12 +219,11 @@ describe('order', () => {
 
   test('stays the same when an agent reports the same state again', () => {
     tracker.applySnapshot([inFolder('1', 'done', 'a'), inFolder('2', 'done', 'b')]);
-    const before = tracker.agents;
     tracker.applyEvent(changed('2', record('done', { updatedAt: '10:01' })));
-    expect(tracker.agents).toEqual(before);
+    expect(paneIds()).toEqual(['1', '2']);
     tracker.applyEvent(changed('1', record('done', { updatedAt: '10:02' })));
 
-    expect(tracker.agents).toEqual(before);
+    expect(paneIds()).toEqual(['1', '2']);
   });
 });
 
@@ -232,10 +232,12 @@ describe('status events', () => {
     tracker.applySnapshot([pane('a', [record('working'), task('1', 'working')])]);
     tracker.applyEvent(changed('a', task('1', 'done')));
     expect(tracker.agents).toMatchObject([{ state: 'working', subagents: 0 }]);
-    tracker.applyEvent(changed('a', record('blocked', { kind: 'question' })));
+    const question = { kind: 'question', message: 'answer: why?', updatedAt: '10:01' };
+    tracker.applyEvent(changed('a', record('blocked', question)));
 
-    expect(tracker.agents).toMatchObject([{ state: 'blocked', blockedOn: 'question' }]);
-    expect(tracker.mainRecordOf('block:a')).toMatchObject({ state: 'blocked', kind: 'question' });
+    expect(tracker.agents).toMatchObject([
+      { state: 'blocked', blockedOn: 'question', message: 'answer: why?', reportedAt: '10:01' },
+    ]);
     expect(reader.calls).toEqual([]);
     expect(changes).toBe(3);
   });
@@ -259,6 +261,7 @@ describe('status events', () => {
           project: 'found',
           state: 'working',
           subagents: 0,
+          reportedAt: '10:00',
         },
       ]);
       expect(reader.calls.filter((call) => call.startsWith('folder'))).toEqual([
@@ -305,7 +308,6 @@ describe('status events', () => {
     tracker.applyEvent(removed('2'));
 
     expect(tracker.agents).toEqual([]);
-    expect(tracker.mainRecordOf('block:a')).toBeUndefined();
   });
 
   test('the next agent in the same pane gets its own folder, even if the last look-up is late', async () => {

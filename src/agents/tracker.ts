@@ -1,13 +1,6 @@
 import type { PaneReader } from '../rex/adapter.ts';
 import type { ListedPane, Pane, RexEvent, StatusRecord } from '../rex/messages.ts';
-import {
-  agentProgram,
-  compareByNeed,
-  mainRecord,
-  toAgent,
-  type Agent,
-  type PaneFacts,
-} from './model.ts';
+import { agentProgram, compareByNeed, toAgent, type Agent, type PaneFacts } from './model.ts';
 
 interface TrackedPane {
   sessionId: string;
@@ -45,12 +38,6 @@ export class AgentTracker {
       .map((pane) => toAgent(this.factsOf(pane)))
       .filter((agent) => agent !== undefined)
       .sort(compareByNeed);
-  }
-
-  /** The last report of the program in a pane, as opposed to those of its tasks. */
-  mainRecordOf(paneId: string): StatusRecord | undefined {
-    const pane = this.panes.get(paneId);
-    return pane && mainRecord([...pane.records.values()]);
   }
 
   applySnapshot(panes: Pane[]): void {
