@@ -365,7 +365,9 @@ Follows the flow in specification 5.4. "In progress" means from the moment a con
 - [ ] When recognition returns `blocked-unrecognised`, nothing is sent to any pane and the four jump calls (S06) are made for the selected agent.
 - [ ] When the fresh read shows the agent is no longer blocked, nothing is sent, no jump is made, and the "not available" face shows for 1 second.
 - [ ] When either fresh read fails, nothing is sent and the "failed" face shows for 1 second.
-- [ ] After a send, the "ok" face shows for 300 ms as soon as the agent's state is no longer blocked; if it is still blocked 5 seconds after the send, the "failed" face shows for 1 second and nothing is sent again.
+- [ ] After a send, the "ok" face shows for 300 ms as soon as either holds: the agent's main record is no longer blocked, or it is blocked and its message or report time differs from the fresh read made just before the send (specification 5.4, planner clarification).
+- [ ] Queued second prompt: given a fresh read of blocked/permission with message A, when after the send the fake Rex reports the main record as blocked/permission with message B, the "ok" face shows, the "failed" face never shows, and exactly one send is recorded.
+- [ ] Unchanged block: when 5 seconds after the send the main record is still blocked with the same message and the same report time as the fresh read, the "failed" face shows for 1 second and exactly one send is recorded.
 - [ ] While any control action is in progress, pressing `APPROVE` sends nothing.
 - [ ] Each press made while an agent is selected prints one line with the action name, the agent's project name and pane ID, and one outcome from: `sent`, `jumped`, `not available`, `failed`; a press with no agent selected prints nothing.
 - [ ] **[REAL: real deck, real Rex, user at desk]** With a throwaway Claude Code agent at a file-write prompt selected, pressing `APPROVE` writes the file once, the agent's permission mode is the same as before, and a second similar request prompts again.
@@ -393,7 +395,9 @@ Deny follows the same gate as Approve. It sends Escape only for a recognised sha
 - [ ] When recognition returns `recognised` for a shape whose Escape-proven flag is set, exactly one Escape is sent to the selected pane's ID and nothing else is sent to any pane.
 - [ ] When recognition returns `recognised` for a shape whose Escape-proven flag is not set, or returns `blocked-unrecognised`, nothing is sent and the four jump calls (S06) are made for the selected agent.
 - [ ] When the fresh read shows the agent is no longer blocked, nothing is sent, no jump is made, and the "not available" face shows for 1 second; when either fresh read fails, nothing is sent and the "failed" face shows for 1 second.
-- [ ] After a send, the "ok" face shows for 300 ms as soon as the agent's state is no longer blocked; if it is still blocked 5 seconds after the send, the "failed" face shows for 1 second and nothing is sent again.
+- [ ] After a send, the "ok" face shows for 300 ms as soon as either holds: the agent's main record is no longer blocked, or it is blocked and its message or report time differs from the fresh read made just before the send (specification 5.4, planner clarification).
+- [ ] Queued second prompt: given a fresh read of blocked/permission with message A, when after the send the fake Rex reports the main record as blocked/permission with message B, the "ok" face shows, the "failed" face never shows, and exactly one Escape is recorded.
+- [ ] Unchanged block: when 5 seconds after the send the main record is still blocked with the same message and the same report time as the fresh read, the "failed" face shows for 1 second and exactly one Escape is recorded.
 - [ ] While any control action is in progress, pressing `DENY` sends nothing.
 - [ ] Each press made while an agent is selected prints one line with the action name, the agent's project name and pane ID, and one outcome from: `sent`, `jumped`, `not available`, `failed`; a press with no agent selected prints nothing.
 - [ ] **[REAL: real deck, real Rex, user at desk]** With a throwaway Claude Code agent at a file-write prompt selected, pressing `DENY` results in the file not being written, and the agent is still running and carries out a new instruction typed afterwards.

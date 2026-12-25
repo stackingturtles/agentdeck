@@ -218,6 +218,7 @@ Rules behind the picture:
 - The check uses status read at the moment of the press, not what the key showed a moment ago. (Derived from D12.)
 - "Recognised" is a short allow-list. A prompt shape is added to it only after it has been approved correctly on a real Claude Code prompt. Everything else is unrecognised. (Derived from D12; see open question T3.)
 - The keys sent must approve once and leave the agent's permission mode unchanged. (D12; see open question T1.)
+- **How "success or failure" is decided (planner clarification, 2026-12-25, within accepted revision 1; not yet reviewed by the user; to be shown to the user at the desk verification).** The face tells the user whether the press worked. After Approve or Deny sends keys, success is shown as soon as the agent's main status is no longer blocked, **or** it is blocked on something other than what was answered: its message or report time has changed since the read made just before sending. This covers queued prompts, where the next prompt appears at once and the agent never leaves blocked (observed during the build). Failure is shown only when the same, unchanged block is still there 5 seconds after the send. In neither case is anything sent again. Stop is not affected.
 
 ### 5.5 What happens when an agent key is tapped
 
@@ -406,14 +407,24 @@ These need evidence, not a user decision. If an answer changes scope, behaviour 
 
 | ID | Question | Why it matters |
 |---|---|---|
-| T1 | What exact key sequence approves a Claude Code permission prompt once, and why was the agent in "accept edits" mode after the spike's approval? | D12 forbids anything that widens permissions. Approve stays jump-only for a prompt until this is proven for it. |
-| T2 | Does Escape cleanly refuse a real permission prompt, leaving the agent running and ready for the next instruction? | Not yet observed. Deny stays jump-only until proven. |
-| T3 | Which prompt shapes go on the recognised list first (file create or edit, shell command, others), and what exactly identifies each? | Defines how useful Approve is on day one. The minimum is the file-write prompt. |
+| T1 (settled) | What exact key sequence approves a Claude Code permission prompt once, and why was the agent in "accept edits" mode after the spike's approval? | D12 forbids anything that widens permissions. Approve stays jump-only for a prompt until this is proven for it. **Settled, see 9.2.1.** |
+| T2 (settled) | Does Escape cleanly refuse a real permission prompt, leaving the agent running and ready for the next instruction? | Deny stays jump-only until proven. **Settled, see 9.2.1.** |
+| T3 (settled) | Which prompt shapes go on the recognised list first (file create or edit, shell command, others), and what exactly identifies each? | Defines how useful Approve is on day one. The minimum is the file-write prompt. **Settled, see 9.2.1.** |
 | T4 | How does Claude Code report subagents to Rex, and are their records removed when they finish? | Defines the subagent count (A14). |
 | T5 | Does Rex remove an agent's status when the agent exits or crashes, or can a stale record linger? | A dead agent must not keep a key. |
 | T6 | What does the deck library do on unplug, replug and Mac sleep and wake? | Recovery design (A11). |
 | T7 | How does the long-lived Rex event process behave over hours, and when the Rex server restarts? | Reliability of A2. |
 | T8 | What do Codex panes report in each state? | Codex keys rely on it (D13). Only the program name has been seen so far. |
+
+#### 9.2.1 Settled during the build
+
+Evidence reported by Coding (build step 2) and relayed by the parent session, 2026-12-25, with Claude Code 2.1.358. Code and fixtures are in local commits `f2173be` and `7426f35`. These are build findings, not user decisions. They confirm assumption A1 for the shapes listed; no fallback to jump-only was needed for them.
+
+| ID | Answer | Evidence |
+|---|---|---|
+| T1 | The one-time approval key is the single character `1`. The "accept edits" mode seen in the spike was not caused by the approval key: that prompt had already been answered when the key arrived, and the stray character reached the input box. How that prompt was answered is not known for certain. | 90 of 90 approvals left the permission mode unchanged. |
+| T2 | Yes. Escape refuses the prompt, the action does not run, and the agent stays usable. | 48 of 48 Escape refusals. |
+| T3 | Four shapes are proven and on the recognised list: file-write, file-overwrite, file-edit, shell-command. | As above; fixtures in the commits named. |
 
 ### 9.3 Blockers
 
@@ -544,3 +555,4 @@ Verified 2026-12-25 on this Mac. These are facts, not decisions.
 |---|---|---|
 | 1 | 2026-12-25 | First full draft from the three interview rounds and the two authorised spikes. |
 | 1 (record only) | 2026-12-25 | Recorded the user's acceptance of revision 1, its scope, and the review-record agreement. No change to content or meaning. |
+| 1 (clarification) | 2026-12-25 | Planner clarification in 5.4 of how Approve and Deny decide success or failure when another prompt is queued. Marked T1, T2 and T3 settled with the build evidence (9.2.1). Not a new revision; the clarification has not been reviewed by the user and is to be shown at the desk verification. |
