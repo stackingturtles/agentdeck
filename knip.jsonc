@@ -7,8 +7,6 @@
     "prettier", // only the Makefile runs it
     // Installed during Setup, before the code that uses them exists. Once src/ imports one of
     // these, Knip fails until its line here is removed.
-    "@elgato-stream-deck/node",
-    "@julusian/jpeg-turbo",
     "@napi-rs/canvas",
   ],
   "treatConfigHintsAsErrors": true,
