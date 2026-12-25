@@ -1,0 +1,44 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /Users/me/scratch/ncreatey1.txt",
+        "updated_at": "2026-12-25T12:34:56.204008Z",
+        "owner": {
+          "pid": 40223,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "❯ Use the Write tool to create ncreatey1.txt",
+    "  containing the word ncreatey1. Nothing",
+    "  else.",
+    "",
+    "⏺ Write(ncreatey1.txt)",
+    "",
+    "──────────────────────────────────────────────",
+    " Create file",
+    " ncreatey1.txt",
+    "",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    "  1 ncreatey1",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    "",
+    " Do you want to create ncreatey1.txt?",
+    " ❯ 1. Yes",
+    "   2. Yes, and switch to accept edits",
+    "      (auto-approve file edits and common",
+    "      file commands) for this session",
+    "      (shift+tab)",
+    "   3. No",
+    "",
+    " tab to amend · esc to cancel"
+  ]
+}

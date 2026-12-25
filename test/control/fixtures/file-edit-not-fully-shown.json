@@ -1,0 +1,44 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Update: /Users/me/scratch/part.txt",
+        "updated_at": "2026-12-25T12:33:50.441958Z",
+        "owner": {
+          "pid": 40223,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "⏺ Update(part.txt)",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────",
+    " Edit file",
+    " part.txt",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " 1 -seed",
+    " 2 -seed",
+    " 3 -seed",
+    " 4 -seed",
+    " 1 +grown",
+    " 2 +grown",
+    " 3 +grown",
+    " 4 +grown",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " The diff doesn't show all of what this edit changes: 50 places in the file.",
+    " Do you want to make this edit to part.txt?",
+    " ❯ 1. Yes",
+    "   2. Yes, and switch to accept edits (auto-approve file edits and common file",
+    "      commands) for this session (shift+tab)",
+    "   3. No",
+    "",
+    " One-time Yes only: places not shown · tab to amend · esc to cancel"
+  ]
+}

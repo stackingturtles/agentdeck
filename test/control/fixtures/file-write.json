@@ -1,0 +1,39 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /Users/me/scratch/w1.txt",
+        "updated_at": "2026-12-25T12:08:38.502143Z",
+        "owner": {
+          "pid": 92622,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "❯ Use the Write tool to create w1.txt containing the single word one. Nothing",
+    "  else.",
+    "",
+    "⏺ Write(w1.txt)",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────",
+    " Create file",
+    " w1.txt",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    "  1 one",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " Do you want to create w1.txt?",
+    " ❯ 1. Yes",
+    "   2. Yes, and switch to accept edits (auto-approve file edits and common file",
+    "      commands) for this session (shift+tab)",
+    "   3. No",
+    "",
+    " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+  ]
+}

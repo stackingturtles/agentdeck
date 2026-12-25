@@ -1,0 +1,45 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Update: /Users/me/scratch/cclipedity1.txt",
+        "updated_at": "2026-12-25T12:31:51.088046Z",
+        "owner": {
+          "pid": 40223,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    " 31 +cclipedity1",
+    " 32 +cclipedity1",
+    " 33 +cclipedity1",
+    " 34 +cclipedity1",
+    " 35 +cclipedity1",
+    " 36 +cclipedity1",
+    " 37 +cclipedity1",
+    " 38 +cclipedity1",
+    " 39 +cclipedity1",
+    " 40 +cclipedity1",
+    " 41 +cclipedity1",
+    " 42 +cclipedity1",
+    " 43 +cclipedity1",
+    " 44 +cclipedity1",
+    " 45 +cclipedity1",
+    " 46 +cclipedity1",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " Do you want to make this edit to cclipedity1.txt?",
+    " ❯ 1. Yes",
+    "   2. Yes, and switch to accept edits (auto-approve file edits and common file",
+    "      commands) for this session (shift+tab)",
+    "   3. No",
+    " ↑ 35 more lines",
+    " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+  ]
+}

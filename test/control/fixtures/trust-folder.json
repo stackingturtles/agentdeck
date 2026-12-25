@@ -1,0 +1,32 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "trust this folder",
+        "updated_at": "2026-12-25T12:08:15.62576Z",
+        "owner": {
+          "pid": 92622,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "────────────────────────────────────────────────────────────────────────────────",
+    " Trust this folder?",
+    "",
+    " /Users/me/scratch",
+    "",
+    " Files here can run code without asking. Learn more",
+    "",
+    " ❯ No, exit",
+    "   Yes, I trust this folder",
+    "",
+    " enter to confirm · esc to cancel"
+  ]
+}

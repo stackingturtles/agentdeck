@@ -1,0 +1,44 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /Users/me/scratch/b2.txt",
+        "updated_at": "2026-12-25T12:14:22.818308Z",
+        "owner": {
+          "pid": 791,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "❯ Use the Write tool to replace the whole content of b2.txt with the word dos.",
+    "  Do not use Edit. Nothing else.",
+    "",
+    "  Read 1 file",
+    "",
+    "⏺ Write(b2.txt)",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────",
+    " Overwrite file",
+    " b2.txt",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    "  1 -two",
+    "    \\ No newline at end of file",
+    "  1 +dos",
+    "    \\ No newline at end of file",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " Do you want to overwrite b2.txt?",
+    " ❯ 1. Yes",
+    "   2. Yes, and switch to accept edits (auto-approve file edits and common file",
+    "      commands) for this session (shift+tab)",
+    "   3. No",
+    "",
+    " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+  ]
+}

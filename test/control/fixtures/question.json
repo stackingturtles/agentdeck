@@ -1,0 +1,37 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "question",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "answer: Which colour do you want? (Red · Green · Blue)",
+        "updated_at": "2026-12-25T12:14:32.560338Z",
+        "owner": {
+          "pid": 791,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "❯ Use the AskUserQuestion tool to ask me which colour I want, with options red,",
+    "  green and blue.",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────",
+    "  Ask · Colour",
+    "",
+    "  Which colour do you want?",
+    "  ❯ 1. Red",
+    "       Red",
+    "    2. Green",
+    "       Green",
+    "    3. Blue",
+    "       Blue",
+    "    4. Type something else",
+    "",
+    "  ↑/↓ to navigate · enter to select · esc to cancel"
+  ]
+}

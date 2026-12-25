@@ -1,0 +1,45 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /Users/me/scratch/cclipcreatey1.txt",
+        "updated_at": "2026-12-25T12:25:59.759687Z",
+        "owner": {
+          "pid": 40223,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "  35 cclipcreatey1",
+    "  36 cclipcreatey1",
+    "  37 cclipcreatey1",
+    "  38 cclipcreatey1",
+    "  39 cclipcreatey1",
+    "  40 cclipcreatey1",
+    "  41 cclipcreatey1",
+    "  42 cclipcreatey1",
+    "  43 cclipcreatey1",
+    "  44 cclipcreatey1",
+    "  45 cclipcreatey1",
+    "  46 cclipcreatey1",
+    "  47 cclipcreatey1",
+    "  48 cclipcreatey1",
+    "  49 cclipcreatey1",
+    "  50 cclipcreatey1",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " Do you want to create cclipcreatey1.txt?",
+    " ❯ 1. Yes",
+    "   2. Yes, and switch to accept edits (auto-approve file edits and common file",
+    "      commands) for this session (shift+tab)",
+    "   3. No",
+    " ↑ 38 more lines",
+    " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+  ]
+}

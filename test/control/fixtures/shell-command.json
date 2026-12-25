@@ -1,0 +1,42 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Bash: git init -q repo1 && echo x >> count.log",
+        "updated_at": "2026-12-25T12:14:27.591394Z",
+        "owner": {
+          "pid": 791,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "❯ Use the Bash tool to run exactly this command: git init -q repo1 && echo x >>",
+    "  count.log",
+    "",
+    "⏺ Initialize git repo repo1 and append x to count.log",
+    "  ⎿  $ git init -q repo1 && echo x >> count.log",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────",
+    " Bash command",
+    " Initialize git repo repo1 and append x to count.log",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " git init -q repo1 && echo x >> count.log",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    " Do you want to proceed?",
+    " ❯ 1. Yes",
+    "   2. Yes, and always allow access to",
+    "      /Users/me/scratch from",
+    "      this project",
+    "   3. Yes, and switch to auto mode · auto mode handles these prompts for you",
+    "   4. No",
+    "",
+    " tab to amend · ctrl+x r to report unwanted prompt · esc to cancel"
+  ]
+}

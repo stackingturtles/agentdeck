@@ -1,0 +1,74 @@
+{
+  "claudeCodeVersion": "2.1.358",
+  "status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Write: /Users/me/scratch/qa.txt",
+        "updated_at": "2026-12-25T12:36:48.835326Z",
+        "owner": {
+          "pid": 40223,
+          "name": "claude"
+        }
+      },
+      {
+        "id": "a2cc15e111516d248",
+        "state": "working",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "title": "Create qa.txt with a",
+        "updated_at": "2026-12-25T12:36:47.633599Z",
+        "owner": {
+          "pid": 40223,
+          "name": "claude"
+        }
+      },
+      {
+        "id": "aa054e7b622dd0fc9",
+        "state": "working",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "title": "Create qb.txt with b",
+        "updated_at": "2026-12-25T12:36:48.319998Z",
+        "owner": {
+          "pid": 40223,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "visibleText": [
+    "❯ Use the Agent tool (general-purpose, model haiku) twice in one reply: one subagent uses its Write",
+    "  tool to create qa.txt containing a, the other creates qb.txt containing b. If refused, they must",
+    "  not try again.",
+    "",
+    "⏺ 2 background agents launched (↓ to manage)",
+    "   ├ Create qa.txt with a",
+    "   └ Create qb.txt with b",
+    "",
+    "⏺ I launched two background Haiku subagents: one to write qa.txt containing a, and one to write",
+    "  qb.txt containing b, both in the work folder. Each was told not to retry if its write is refused.",
+    "  I'll report their results when they finish.",
+    "",
+    "✻ Waiting for 2 background agents to finish",
+    "",
+    "────────────────────────────────────────────────────────────────────────────────────────────────────",
+    " Create file · from the general-purpose agent           ctrl+x r to report unwanted prompt · 1 of 2",
+    " qa.txt",
+    "",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    "  1 a",
+    "╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌",
+    "",
+    " Do you want to create qa.txt?",
+    " ❯ 1. Yes",
+    "   2. Yes, and switch to accept edits (auto-approve file edits and common file commands) for this",
+    "      session (shift+tab)",
+    "   3. No",
+    "",
+    " tab to amend · ctrl+x ctrl+k twice to stop background agents · esc to cancel"
+  ]
+}
