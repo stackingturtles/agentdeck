@@ -45,6 +45,12 @@ const BLOCKED_ON = new Map<string | undefined, BlockedOn>([
   ['auth', 'sign-in'],
 ]);
 
+/**
+ * Claude Code also reports background shell commands as tasks, and only the ID tells which is
+ * which. This form was observed and is not documented.
+ */
+const SUBAGENT_ID = /^a[0-9a-f]{16}$/;
+
 /** The agent program in a pane, going by its main record, or by its tasks if it has none. */
 export function agentProgram(records: StatusRecord[]): Program | undefined {
   const main = mainRecord(records);
@@ -75,14 +81,14 @@ export function toAgent({ tabId, records, ...pane }: PaneFacts): Agent | undefin
     project: projectName(pane.workingFolder, pane.sessionLabel),
     state,
     ...(blockedOn !== undefined && { blockedOn }),
-    subagents: records.filter(isActiveTask).length,
+    subagents: records.filter(isActiveSubagent).length,
     ...(main?.message !== undefined && { message: main.message }),
     ...(main !== undefined && { reportedAt: main.updatedAt }),
   };
 }
 
-function isActiveTask({ id, state }: StatusRecord): boolean {
-  return id !== '' && (state === 'working' || state === 'blocked');
+function isActiveSubagent({ id, state }: StatusRecord): boolean {
+  return SUBAGENT_ID.test(id) && (state === 'working' || state === 'blocked');
 }
 
 function projectName(workingFolder = '', sessionLabel = ''): string {

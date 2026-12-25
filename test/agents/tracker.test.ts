@@ -14,6 +14,9 @@ function task(id: string, state: string, more: Partial<StatusRecord> = {}): Stat
   return record(state, { id, ...more });
 }
 
+/** The ID of a subagent's record, in the form Claude Code gives it. */
+const subagent = (number: number) => `a${String(number).padStart(16, '0')}`;
+
 function pane(name: string, records: StatusRecord[], more: Partial<Pane> = {}): Pane {
   return {
     sessionId: 'session:1',
@@ -33,6 +36,9 @@ function without<Field extends keyof Pane>(from: Pane, field: Field): Omit<Pane,
   >;
 }
 
+/** The ID of a process that is no longer there. */
+const ENDED = 404;
+
 /** What Rex would answer. It counts the questions. */
 class FakeReader implements PaneReader {
   folders = new Map<string, string>();
@@ -48,6 +54,10 @@ class FakeReader implements PaneReader {
   readStatus(sessionId: string, paneId: string) {
     this.calls.push(`status ${sessionId} ${paneId}`);
     return Promise.resolve(this.statuses.get(paneId));
+  }
+
+  isRunning(pid: number) {
+    return pid !== ENDED;
   }
 
   readWorkingFolder(sessionId: string, paneId: string) {
@@ -162,18 +172,37 @@ describe('what an agent is doing', () => {
     expect(agent).not.toHaveProperty('blockedOn');
   });
 
-  test('its subagents are its tasks that are working or blocked', () => {
+  test('its subagents are those that are working or blocked', () => {
     const records = [
       record('working'),
-      task('1', 'working'),
-      task('2', 'blocked'),
-      task('3', 'done'),
-      task('4', 'error'),
-      task('5', 'idle'),
-      task('6', 'pondering'),
+      task('a0345cb721a08d4bb', 'working'),
+      task('ade2480a70e8d7b7e', 'blocked'),
+      task(subagent(3), 'done'),
+      task(subagent(4), 'error'),
+      task(subagent(5), 'idle'),
+      task(subagent(6), 'pondering'),
     ];
 
     expect(agentFrom(pane('a', records))?.subagents).toBe(2);
+  });
+
+  test('its background shell commands are not subagents', () => {
+    const shell = task('bydk1h5nl', 'working');
+    const subagents = [1, 2, 3].map((number) => task(subagent(number), 'working'));
+
+    expect(agentFrom(pane('a', [record('working'), ...subagents, shell]))?.subagents).toBe(3);
+    expect(agentFrom(pane('a', [record('working'), shell]))?.subagents).toBe(0);
+  });
+
+  test.each([
+    'a0345cb721a08d4b',
+    'a0345cb721a08d4bb0',
+    'A0345cb721a08d4bb',
+    'a0345cb721a08d4bG',
+    'b0345cb721a08d4bb',
+    'x/a0345cb721a08d4bb',
+  ])('a task with the ID %s is not a subagent', (id) => {
+    expect(agentFrom(pane('a', [record('working'), task(id, 'working')]))?.subagents).toBe(0);
   });
 });
 
@@ -229,8 +258,9 @@ describe('order', () => {
 
 describe('status events', () => {
   test('a change replaces the record it is about and looks nothing up', () => {
-    tracker.applySnapshot([pane('a', [record('working'), task('1', 'working')])]);
-    tracker.applyEvent(changed('a', task('1', 'done')));
+    tracker.applySnapshot([pane('a', [record('working'), task(subagent(1), 'working')])]);
+    expect(tracker.agents).toMatchObject([{ subagents: 1 }]);
+    tracker.applyEvent(changed('a', task(subagent(1), 'done')));
     expect(tracker.agents).toMatchObject([{ state: 'working', subagents: 0 }]);
     const question = { kind: 'question', message: 'answer: why?', updatedAt: '10:01' };
     tracker.applyEvent(changed('a', record('blocked', question)));
@@ -299,13 +329,13 @@ describe('status events', () => {
       recordIds,
     });
     tracker.applySnapshot([
-      pane('a', [record('working'), task('1', 'working'), task('2', 'working')]),
+      pane('a', [record('working'), task(subagent(1), 'working'), task(subagent(2), 'working')]),
     ]);
-    tracker.applyEvent(removed('1'));
+    tracker.applyEvent(removed(subagent(1)));
     expect(tracker.agents).toMatchObject([{ state: 'working', subagents: 1 }]);
     tracker.applyEvent(removed(''));
     expect(tracker.agents).toMatchObject([{ state: 'idle', subagents: 1 }]);
-    tracker.applyEvent(removed('2'));
+    tracker.applyEvent(removed(subagent(2)));
 
     expect(tracker.agents).toEqual([]);
   });
@@ -372,6 +402,43 @@ describe('panes and sessions that go away', () => {
       { project: 'b', state: 'done' },
       { project: 'd', state: 'idle' },
     ]);
+  });
+});
+
+describe('reports of programs that have ended', () => {
+  const orphan = (id: string) => record('working', { id, ownerPid: ENDED });
+
+  test('do not make an agent, although Rex still gives them', () => {
+    expect(agentFrom(pane('a', [record('working', { ownerPid: ENDED })]))).toBeUndefined();
+    expect(agentFrom(pane('a', [record('working', { ownerPid: 1 })]))?.state).toBe('working');
+  });
+
+  test('are kept when Rex does not say whose they are', () => {
+    tracker.applySnapshot([pane('a', [record('working')])]);
+    tracker.discardOrphans();
+
+    expect(projects()).toEqual(['a']);
+  });
+
+  test('are dropped one by one, and tell of a change only when there is one', () => {
+    tracker.applySnapshot([pane('a', [record('working', { ownerPid: 1 })])]);
+    tracker.applyEvent(changed('a', orphan(subagent(1))));
+    expect(tracker.agents).toMatchObject([{ subagents: 1 }]);
+    changes = 0;
+    tracker.discardOrphans();
+    expect(tracker.agents).toMatchObject([{ state: 'working', subagents: 0 }]);
+    tracker.discardOrphans();
+
+    expect(changes).toBe(1);
+  });
+
+  test('make room for the next agent in the pane, which gets its own folder', async () => {
+    reader.folders.set('block:a', '/proj/second');
+    tracker.applySnapshot([pane('a', [orphan('')])]);
+    tracker.applyEvent(changed('a', record('idle', { ownerPid: 1 })));
+    await settle();
+
+    expect(tracker.agents).toMatchObject([{ project: 'second', state: 'idle' }]);
   });
 });
 

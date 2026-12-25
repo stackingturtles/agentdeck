@@ -29,6 +29,10 @@ export class FakeRex implements ProcessRunner {
   readonly programs: string[] = [];
   readonly timeouts: number[] = [];
   readonly eventProcesses: FakeEventProcess[] = [];
+  /** Processes that have ended. All others are taken to be running. */
+  readonly ended = new Set<number>();
+  /** Every process that was asked about. */
+  readonly askedAbout: number[] = [];
   /** Replies that differ from the recording. */
   readonly replies = new Map<string, () => Promise<string>>();
 
@@ -48,6 +52,11 @@ export class FakeRex implements ProcessRunner {
     return call in recorded
       ? Promise.resolve(JSON.stringify(recorded[call as keyof typeof recorded]))
       : Promise.reject(new Error(`not recorded: ${command}`));
+  }
+
+  isRunning(pid: number): boolean {
+    this.askedAbout.push(pid);
+    return !this.ended.has(pid);
   }
 
   start(program: string, args: string[], handlers: StreamHandlers): RunningProcess {

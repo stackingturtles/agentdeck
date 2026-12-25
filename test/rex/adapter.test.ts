@@ -67,7 +67,15 @@ describe('snapshot', () => {
         sessionLabel: 'agentdeck-throwaway',
         tabId: 'window:one',
         paneId: 'block:claude-done',
-        records: [{ id: '', state: 'done', ...claude, updatedAt: '2026-12-25T12:09:43.916804Z' }],
+        records: [
+          {
+            id: '',
+            state: 'done',
+            ...claude,
+            updatedAt: '2026-12-25T12:09:43.916804Z',
+            ownerPid: 92622,
+          },
+        ],
         workingFolder: '/Users/me/scratch',
       },
       {
@@ -82,6 +90,7 @@ describe('snapshot', () => {
             kind: 'permission',
             message: 'approve Update: /Users/me/scratch/ed.txt',
             updatedAt: '2026-12-25T12:16:00.743879Z',
+            ownerPid: 791,
             ...claude,
           },
         ],
@@ -100,6 +109,7 @@ describe('snapshot', () => {
             effectiveProgram: 'cargo',
             message: 'Compiling',
             updatedAt: '2026-12-25T12:16:20.699338Z',
+            ownerPid: 21389,
           },
           {
             id: 'tests',
@@ -107,6 +117,7 @@ describe('snapshot', () => {
             effectiveProgram: 'cargo',
             title: 'Unit tests',
             updatedAt: '2026-12-25T12:16:20.702138Z',
+            ownerPid: 21389,
           },
         ],
         workingFolder: '/Users/me/scratch',
@@ -160,6 +171,22 @@ describe('snapshot', () => {
     expect(panes.find(({ paneId }) => paneId === 'block:cargo')).not.toHaveProperty(
       'workingFolder',
     );
+  });
+
+  test.each([
+    ['null', null],
+    ['missing', undefined],
+    ['unusable', { pid: 0 }],
+  ])('names no owner for a record whose owner is %s', async (_case, owner) => {
+    const records = [{ state: 'idle', updated_at: 'now', owner }];
+    fake.replies.set(
+      'block call -s session:two -b block:cargo program_status --autostart=false',
+      () => Promise.resolve(JSON.stringify({ records })),
+    );
+
+    const status = await new Rex('/bin/rex', fake).readStatus('session:two', 'block:cargo');
+
+    expect(status).toEqual([{ id: '', state: 'idle', updatedAt: 'now' }]);
   });
 
   test('understands null, which Rex may send for an empty list', async () => {
@@ -262,7 +289,13 @@ describe('following', () => {
     const status = (paneNumber: number, time: string, record: object) => ({
       type: 'status-changed',
       ...pane(paneNumber),
-      record: { id: '', ...agent, ...record, updatedAt: `2026-12-25T11:${time}Z` },
+      record: {
+        id: '',
+        ...agent,
+        ...record,
+        updatedAt: `2026-12-25T11:${time}Z`,
+        ownerPid: paneNumber === 1 ? 85403 : 86420,
+      },
     });
     expect(reports).toEqual(
       [

@@ -35,6 +35,8 @@ export interface PaneReader {
   listPanes(sessionId: string): Promise<SessionPanes | undefined>;
   readStatus(sessionId: string, paneId: string): Promise<StatusRecord[] | undefined>;
   readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined>;
+  /** Whether a process that made a report is still there. */
+  isRunning(pid: number): boolean;
 }
 
 export interface JumpReport {
@@ -100,6 +102,10 @@ export class Rex implements PaneReader {
   async readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined> {
     const reply = await this.readFromPane(sessionId, paneId, 'process');
     return reply === undefined ? undefined : readForegroundFolder(reply);
+  }
+
+  isRunning(pid: number): boolean {
+    return this.processes.isRunning(pid);
   }
 
   /** The text that a pane shows. Gives nothing if the pane no longer exists. */
@@ -232,6 +238,10 @@ class RexConnection implements PaneReader {
 
   readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined> {
     return this.whileOpen(this.rex.readWorkingFolder(sessionId, paneId));
+  }
+
+  isRunning(pid: number): boolean {
+    return this.rex.isRunning(pid);
   }
 
   stop(): void {

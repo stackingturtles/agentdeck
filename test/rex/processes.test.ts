@@ -32,6 +32,29 @@ describe('run', () => {
   });
 });
 
+describe('isRunning', () => {
+  test('tells a process that is there from one that has ended', async () => {
+    const pids: string[] = [];
+    await new Promise<void>((resolve) => {
+      const args = script('console.log(process.pid)');
+      systemProcesses.start(process.execPath, args, {
+        onOutput: (chunk) => pids.push(chunk),
+        onEnd: () => {
+          resolve();
+        },
+      });
+    });
+
+    expect(systemProcesses.isRunning(process.pid)).toBe(true);
+    expect(systemProcesses.isRunning(Number(pids[0]))).toBe(false);
+  });
+
+  test('knows that a process of another user is there', () => {
+    // Process 1 belongs to the system, and may not be signalled.
+    expect(systemProcesses.isRunning(1)).toBe(true);
+  });
+});
+
 describe('start', () => {
   /** Collects the output and the reasons given for the end, until it has ended for good. */
   async function follow(

@@ -5,6 +5,9 @@ import { RETRY_MS } from './retry.ts';
 
 type Connection = ReturnType<Rex['connect']>;
 
+/** A crashed agent must be gone within 5 seconds. */
+const ORPHAN_CHECK_MS = 1000;
+
 /** Keeps the controller up to date with what Rex reports, and reconnects when Rex goes away. */
 export class RexLink {
   private readonly rex: Rex;
@@ -12,6 +15,7 @@ export class RexLink {
   private readonly print: (line: string) => void;
   private connection: Connection | undefined;
   private retry: NodeJS.Timeout | undefined;
+  private orphanCheck: NodeJS.Timeout | undefined;
   /** So that this is printed once, and not after every attempt. */
   private isKnownToBeAway = false;
 
@@ -24,6 +28,7 @@ export class RexLink {
 
   stop(): void {
     clearTimeout(this.retry);
+    clearInterval(this.orphanCheck);
     this.connection?.stop();
   }
 
@@ -52,9 +57,13 @@ export class RexLink {
       }
     });
     this.connection = connection;
+    this.orphanCheck = setInterval(() => {
+      tracker.discardOrphans();
+    }, ORPHAN_CHECK_MS);
   }
 
   private disconnected(reason: string): void {
+    clearInterval(this.orphanCheck);
     this.connection = undefined;
     this.controller.update(undefined);
     if (!this.isKnownToBeAway) {

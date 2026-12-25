@@ -14,6 +14,8 @@ export interface StatusRecord {
   message?: string;
   /** When Rex received the report. Two reports of the same state differ in this. */
   updatedAt: string;
+  /** The process that made the report. Absent when Rex could not tell. */
+  ownerPid?: number;
 }
 
 export interface Session {
@@ -168,7 +170,13 @@ function readRecord(record: Fields): StatusRecord {
     ...optionalText(record, 'title', 'title'),
     ...optionalText(record, 'msg', 'message'),
     updatedAt: text(record, 'updated_at'),
+    ...ownerOf(record),
   };
+}
+
+function ownerOf({ owner }: Fields): Pick<StatusRecord, 'ownerPid'> {
+  const pid = isFields(owner) ? owner['pid'] : undefined;
+  return typeof pid === 'number' && pid > 0 ? { ownerPid: pid } : {};
 }
 
 /** Apps on other devices reach the server over the network. */

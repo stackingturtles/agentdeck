@@ -49,7 +49,18 @@ export class AgentTracker {
         pane.folder = { isDone: true, path: workingFolder };
       }
     }
+    this.removeOrphans();
     this.onChange();
+  }
+
+  /**
+   * Drops the reports of programs that have ended, which Rex keeps when a program crashes. Rex
+   * sends no event about that, so this must be called regularly.
+   */
+  discardOrphans(): void {
+    if (this.removeOrphans()) {
+      this.onChange();
+    }
   }
 
   applyEvent(event: RexEvent): void {
@@ -95,6 +106,26 @@ export class AgentTracker {
       // The next agent in this pane may work somewhere else.
       pane.folder = undefined;
     }
+  }
+
+  /** Gives whether there were any. */
+  private removeOrphans(): boolean {
+    let isChanged = false;
+    for (const { paneId, records } of this.panes.values()) {
+      const orphans = [...records.values()].filter((record) => this.isOrphan(record));
+      if (orphans.length > 0) {
+        this.removeStatus(
+          paneId,
+          orphans.map(({ id }) => id),
+        );
+        isChanged = true;
+      }
+    }
+    return isChanged;
+  }
+
+  private isOrphan({ ownerPid }: StatusRecord): boolean {
+    return ownerPid !== undefined && !this.reader.isRunning(ownerPid);
   }
 
   private removeSession(sessionId: string): void {

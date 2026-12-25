@@ -9,6 +9,8 @@ export interface ProcessRunner {
   run(program: string, args: string[], timeoutMs: number): Promise<string>;
   /** Starts a process that keeps running. `onEnd` is called once, however it ends. */
   start(program: string, args: string[], handlers: StreamHandlers): RunningProcess;
+  /** Whether there is a process with this ID on this Mac. Quick, and starts nothing. */
+  isRunning(pid: number): boolean;
 }
 
 export class ProgramFailure extends Error {
@@ -72,5 +74,16 @@ export const systemProcesses: ProcessRunner = {
         child.kill();
       },
     };
+  },
+
+  isRunning(pid) {
+    try {
+      // Signal 0 is never delivered. It only checks.
+      process.kill(pid, 0);
+      return true;
+    } catch (error) {
+      // Any other error, such as not being allowed to signal it, means that it is there.
+      return (error as NodeJS.ErrnoException).code !== 'ESRCH';
+    }
   },
 };
