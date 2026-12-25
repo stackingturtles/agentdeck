@@ -89,11 +89,12 @@ export class Agent {
 
   /** Types an instruction, once the agent has finished what it is doing. */
   async say(text: string): Promise<void> {
-    // The Enter would say yes to a permission prompt.
-    if ((await this.state()) === 'blocked') {
-      throw new Error('refused: the agent is waiting for an answer');
-    }
     await waitUntil(async () => (await this.state()) !== 'working', 30_000);
+    const state = await this.state();
+    // The Enter would say yes to a permission prompt, and one can come at any time during a turn.
+    if (state === 'blocked' || state === 'working') {
+      throw new Error(`refused: the agent is ${state}`);
+    }
     await this.rex.say(this.pane, text);
   }
 

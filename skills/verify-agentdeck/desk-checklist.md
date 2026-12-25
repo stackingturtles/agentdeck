@@ -1,6 +1,6 @@
 # Desk checklist
 
-About 25 minutes. This is an estimate; nobody has timed it yet.
+About 30 minutes. This is an estimate; nobody has timed it yet.
 
 For each step, say **pass**, or say what you saw instead. If one fails, carry on with the next.
 
@@ -51,41 +51,52 @@ For each step, say **pass**, or say what you saw instead. If one fails, carry on
 ## 4. Jump and border
 
 1. Click another app, such as Finder, so that it is in front.
-2. Press `beta`.
-3. In H: `desk write alpha`. Watch the keys change places.
+2. Press `alpha`.
+3. In H: `desk write beta`. Watch the keys change places.
 
-**Pass:** Rex comes to the front within a second, on beta's pane, and `beta` gets a white border. When `alpha` turns amber and moves ahead, the border stays on `beta`.
+**Pass:** Rex comes to the front within a second, on alpha's pane, and `alpha` gets a white border. When `beta` turns amber and moves ahead, `alpha` moves one key on and the border moves with it.
 
 ## 5. NEXT
 
-1. In H: `desk write beta`
-2. Press NEXT four times, a second or two apart.
+Press only `alpha`, `beta`, `gamma` or `stranger`, never your own agents, and check the white border first. NEXT also goes to your own agents if they are waiting. Do not answer those.
 
-**Pass:** Rex goes from one waiting agent to the next, and `alpha` and `beta` both get their turn. (Your own agents take part if they are waiting. Do not answer those.)
+1. In H: `desk status`. Note the mode of alpha, such as `manual mode on`. You need it in step 6.
+2. In H: `desk write alpha`
+3. Press NEXT four times, a second or two apart.
+
+**Pass:** Rex goes from one waiting agent to the next, and `alpha` and `beta` both get their turn.
 
 ## 6. APPROVE
+
+Press only `alpha`, `beta`, `gamma` or `stranger`, never your own agents, and check the white border first.
 
 1. Press `alpha`, check that it has the border, and press APPROVE.
 2. In H: `desk status`
 3. In H: `desk write alpha`
 
-   **Pass:** alpha has written `file-1.txt`, once. The mode in alpha's pane is the same as before. The second request asks again.
+   **Pass:** alpha has written `file-1.txt`, once. Its mode in `desk status` is the one you noted. The second request asks again.
 
-4. Press APPROVE, then in H: `desk question alpha`. Click Finder, then press APPROVE.
+4. Press APPROVE. In H: `desk two alpha`. Press APPROVE **twice, quickly**. Then in H: `desk status`
+
+   **Pass:** APPROVE and DENY go dim for a second. alpha has written `file-3.txt` but not `file-4.txt`, and is asking about that one.
+
+5. Press APPROVE once more, then in H: `desk question alpha`. Click Finder, then press APPROVE.
 
    **Pass:** the question is still unanswered, and Rex comes to the front on it.
 
-5. In alpha's pane, press Escape.
-6. In H: `desk stranger`. Press `stranger`, click Finder, then press APPROVE.
+6. In alpha's pane, press Escape.
+7. In H: `desk stranger`. Press `stranger`, click Finder, then press APPROVE.
 
    **Pass:** the question about trusting the folder is still unanswered, and Rex comes to the front on it.
 
-7. In H: `desk remove stranger`
-8. Press `gamma`, then APPROVE.
+8. In H: `desk remove stranger`
+9. Press `gamma`, then APPROVE.
 
    **Pass:** APPROVE is dim, and nothing happens in gamma's pane.
 
 ## 7. DENY
+
+Press only `alpha`, `beta`, `gamma` or `stranger`, never your own agents, and check the white border first.
 
 1. Press `beta`, check that it has the border, and press DENY.
 2. In H: `desk status`
@@ -94,6 +105,8 @@ For each step, say **pass**, or say what you saw instead. If one fails, carry on
 **Pass:** beta has written no file, and it answers the hello. If none of your own agents is waiting, NEXT is now dim, and pressing it does nothing.
 
 ## 8. STOP
+
+Press only `alpha`, `beta`, `gamma` or `stranger`, never your own agents, and check the white border first.
 
 1. In H: `desk story alpha`
 2. Press `alpha`, check that it has the border, and press STOP.

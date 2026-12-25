@@ -10,7 +10,7 @@ Every Claude Code and Codex agent in Rex has a key with its folder's name, its s
 - `agents-state`: it says DONE after a turn.
 - `agents-order`: an agent asking for permission is ahead of the others.
 - `agents-subagents`: the number counts running subagents, not background commands, and goes within 5 seconds of them finishing.
-- `agents-codex`: a Codex agent has a key marked `codex`.
+- `agents-codex`: a Codex agent has a key marked `codex`, which says WORKING and DONE when Rex does.
 - `agents-crash`: the key of an agent that was killed goes within 5 seconds, although Rex still reports the agent.
 - `agents-readable`: all keys can be read from the user's seat. Desk only.
 

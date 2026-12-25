@@ -14,7 +14,7 @@ There are two parts. Neither replaces the other.
 | Part                                    | Needs                                  | Proves                                                                                                                |
 | --------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | Automated journeys, `scripts/verify.ts` | The deck attached, no person           | The built program against real Rex, Claude Code and Codex, with **simulated key presses**                             |
-| [Desk checklist](./desk-checklist.md)   | The user at the desk, about 25 minutes | What can only be seen or done by hand: the picture on the deck, real key presses, Rex coming to the front, unplugging |
+| [Desk checklist](./desk-checklist.md)   | The user at the desk, about 30 minutes | What can only be seen or done by hand: the picture on the deck, real key presses, Rex coming to the front, unplugging |
 
 [features/README.md](./features/README.md) maps every behaviour to its check. After a change, run the journeys of the features it touches. For a review, run `all`.
 

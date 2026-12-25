@@ -32,7 +32,8 @@ const USAGE = `Usage: node skills/verify-agentdeck/scripts/desk.ts COMMAND
   remove NAME       close the pane of an agent
   hello NAME        give an agent a short turn
   story NAME        give an agent a long turn
-  write NAME...     have agents ask for permission to write a file
+  write NAME        have an agent ask for permission to write a file
+  two NAME          have an agent ask for permission to write two files, one after the other
   question NAME     have an agent ask a question
   stranger          open a pane where Claude Code asks whether to trust the folder
   status            say what Rex reports about the agents, and which files they wrote
@@ -115,11 +116,11 @@ async function status(): Promise<void> {
   }
 }
 
-async function writeFiles(names: string[]): Promise<void> {
-  for (const name of names) {
-    const agent = agentNamed(name);
-    await agent.askToWrite(`file-${readdirSync(agent.folder).length + 1}.txt`);
-  }
+async function writeFiles(name: string, count: number): Promise<void> {
+  const agent = agentNamed(name);
+  const existing = readdirSync(agent.folder).length;
+  const numbers = Array.from({ length: count }, (_, index) => existing + index + 1);
+  await agent.askToWrite(...numbers.map((number) => `file-${number}.txt`));
 }
 
 async function separateServer(action: string | undefined): Promise<void> {
@@ -184,7 +185,8 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void>> = {
   hello: ([name = '']) => agentNamed(name).say('Say hello. Use no tools.'),
   story: ([name = '']) =>
     agentNamed(name).say('Write a story of 3000 words about a lighthouse. Use no tools.'),
-  write: writeFiles,
+  write: ([name = '']) => writeFiles(name, 1),
+  two: ([name = '']) => writeFiles(name, 2),
   question: ([name = '']) =>
     agentNamed(name).askUntilBlocked(
       'Use the AskUserQuestion tool to ask me which colour I prefer, red or blue.',

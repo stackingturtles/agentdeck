@@ -174,13 +174,20 @@ async function codexAgent(
   // It may start with an announcement, which would take the Enter.
   await rex.press(codex.pane, 'Escape');
   await sleep(500);
-  await codex.say('Answer with the single word ok. Use no tools.');
-  await codex.reaches(['working', 'done']);
+  await codex.say('Write a story of 200 words about a lighthouse. Use no tools.');
+  await codex.reaches(['working']);
   await report.checkWithin(
     'agents-codex',
-    'its key says DONE after its turn',
+    'its key says WORKING while Rex reports that it is working',
+    1000,
+    async () => program.keyOf('gamma', 'working', face) >= 0 && (await codex.state()) === 'working',
+    () => codex.state(),
+  );
+  await report.checkWithin(
+    'agents-codex',
+    'its key says DONE after its turn, as Rex reports',
     60_000,
-    () => program.keyOf('gamma', 'done', face) >= 0,
+    async () => program.keyOf('gamma', 'done', face) >= 0 && (await codex.state()) === 'done',
   );
   await select(program, 'gamma', 'done', face);
   const sent = program.actions.length;
@@ -357,24 +364,40 @@ async function queuedPrompts(report: Report, program: Program, alpha: Agent): Pr
   await alpha.askToWrite('four.txt', 'five.txt');
   const first = (await alpha.report())?.msg;
   const printed = program.lines.length;
+  const sent = program.actions.length;
+  program.press(APPROVE);
+  await sleep(250);
   program.press(APPROVE);
   await report.checkWithin(
-    'approve-queued',
-    'APPROVE answers the first of two prompts, and the second appears',
-    5000,
-    async () => {
-      const { state, msg } = (await alpha.report()) ?? {};
-      return state === 'blocked' && msg !== first;
-    },
+    'answer-pause',
+    'after an answer APPROVE and DENY are dim',
+    700,
+    () => program.showsControl('APPROVE', false) && program.showsControl('DENY', false),
   );
-  await sleep(1000);
+  await report.checkWithin(
+    'answer-pause',
+    'a second later they are lit again, for the next prompt',
+    2000,
+    () => program.showsControl('APPROVE', true) && program.showsControl('DENY', true),
+  );
+  const { state, msg } = (await alpha.report()) ?? {};
+  report.check(
+    'answer-pause',
+    'two quick presses of APPROVE answered one of two prompts, and the second one still waits',
+    program.actions.length === sent + 1 &&
+      state === 'blocked' &&
+      msg !== first &&
+      existsSync(alpha.path('four.txt')) &&
+      !existsSync(alpha.path('five.txt')),
+    [...program.actions.slice(sent), msg].join(' | '),
+  );
   program.press(APPROVE);
   await alpha.reaches(['done']);
   const lines = program.lines.slice(printed);
   report.check(
     'approve-queued',
-    'both files are written, and both presses are reported as sent',
-    ['four.txt', 'five.txt'].every((name) => existsSync(alpha.path(name))) &&
+    'one more press answers the second, and two answers are reported as sent',
+    existsSync(alpha.path('five.txt')) &&
       lines.length === 2 &&
       lines.every((line) => line.endsWith(': sent')),
     lines.join(' | '),
