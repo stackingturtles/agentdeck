@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { Rex } from '../../src/rex/adapter.ts';
 import type { Pane, RexEvent } from '../../src/rex/messages.ts';
+import { ProgramFailure } from '../../src/rex/processes.ts';
 import { FakeRex } from './fake-rex.ts';
 
 const recordedEvents = readFileSync(new URL('fixtures/events.jsonl', import.meta.url), 'utf8');
@@ -66,7 +67,7 @@ describe('snapshot', () => {
         sessionLabel: 'agentdeck-throwaway',
         tabId: 'window:one',
         paneId: 'block:claude-done',
-        records: [{ id: '', state: 'done', ...claude }],
+        records: [{ id: '', state: 'done', ...claude, updatedAt: '2026-12-25T12:09:43.916804Z' }],
         workingFolder: '/Users/me/scratch',
       },
       {
@@ -80,6 +81,7 @@ describe('snapshot', () => {
             state: 'blocked',
             kind: 'permission',
             message: 'approve Update: /Users/me/scratch/ed.txt',
+            updatedAt: '2026-12-25T12:16:00.743879Z',
             ...claude,
           },
         ],
@@ -97,8 +99,15 @@ describe('snapshot', () => {
             program: 'cargo',
             effectiveProgram: 'cargo',
             message: 'Compiling',
+            updatedAt: '2026-12-25T12:16:20.699338Z',
           },
-          { id: 'tests', state: 'blocked', effectiveProgram: 'cargo', title: 'Unit tests' },
+          {
+            id: 'tests',
+            state: 'blocked',
+            effectiveProgram: 'cargo',
+            title: 'Unit tests',
+            updatedAt: '2026-12-25T12:16:20.702138Z',
+          },
         ],
         workingFolder: '/Users/me/scratch',
       },
@@ -160,6 +169,80 @@ describe('snapshot', () => {
   });
 });
 
+describe('a pane or session that no longer exists', () => {
+  const notFound = () => Promise.reject(new ProgramFailure('block target not found', 3));
+  const read = (paneId: string, method: string) =>
+    `block call -s session:one -b ${paneId} ${method} --autostart=false`;
+
+  test('is left out of the snapshot when it closes while the snapshot is being read', async () => {
+    fake.replies.set(read('block:claude-done', 'program_status'), notFound);
+    fake.replies.set('block ls -s session:two --json --autostart=false', notFound);
+    connect();
+    await settle();
+
+    expect(reports).toMatchObject([{ snapshot: [{ paneId: 'block:claude-blocked' }] }]);
+  });
+
+  test('stays in the snapshot, without a folder, when it closes just before that is read', async () => {
+    fake.replies.set(read('block:claude-done', 'process'), notFound);
+
+    const [pane] = await new Rex('/bin/rex', fake).readSnapshot();
+
+    expect(pane).toMatchObject({ paneId: 'block:claude-done' });
+    expect(pane).not.toHaveProperty('workingFolder');
+  });
+
+  test('gives nothing when looked up, and the connection carries on', async () => {
+    const connection = await connectAndSettle();
+    fake.replies.set(read('block:gone', 'process'), notFound);
+    fake.replies.set(read('block:gone', 'program_status'), notFound);
+    fake.replies.set('block ls -s session:gone --json --autostart=false', notFound);
+
+    expect(await connection.readWorkingFolder('session:one', 'block:gone')).toBeUndefined();
+    expect(await connection.readStatus('session:one', 'block:gone')).toBeUndefined();
+    expect(await connection.listPanes('session:gone')).toBeUndefined();
+    expect(reports).toEqual([]);
+  });
+});
+
+describe('looking things up while connected', () => {
+  test('gives the label and panes of a session, and the status and folder of a pane', async () => {
+    const connection = await connectAndSettle();
+
+    expect(await connection.listPanes('session:two')).toEqual({
+      sessionLabel: 'agentdeck-throwaway-2',
+      panes: [
+        { paneId: 'block:cargo', tabId: 'window:three', isTerminal: true },
+        { paneId: 'block:unplaced', isTerminal: true },
+      ],
+    });
+    expect(await connection.readStatus('session:one', 'block:claude-done')).toMatchObject([
+      { state: 'done' },
+    ]);
+    expect(await connection.readWorkingFolder('session:one', 'block:claude-done')).toBe(
+      '/Users/me/scratch',
+    );
+  });
+
+  test('ends the connection when a look-up fails', async () => {
+    const connection = await connectAndSettle();
+
+    expect(await connection.readWorkingFolder('session:one', 'block:unknown')).toBeUndefined();
+    expect(reports).toEqual([
+      { disconnected: expect.stringMatching(/^reading from Rex failed: /) as string },
+    ]);
+    expect(fake.events.stopped).toBe(true);
+  });
+
+  test('gives nothing once the connection has ended', async () => {
+    const connection = await connectAndSettle();
+    const answer = connection.readWorkingFolder('session:one', 'block:claude-done');
+    connection.stop();
+
+    expect(await answer).toBeUndefined();
+  });
+});
+
 describe('following', () => {
   test('starts exactly one event process, which never starts a Rex server', async () => {
     await connectAndSettle();
@@ -176,32 +259,32 @@ describe('following', () => {
 
     const agent = { state: 'working', program: 'claude-code', effectiveProgram: 'claude-code' };
     const pane = (number: number) => ({ sessionId: 'session:1', paneId: `block:${number}` });
-    const status = (paneNumber: number, record: object) => ({
+    const status = (paneNumber: number, time: string, record: object) => ({
       type: 'status-changed',
       ...pane(paneNumber),
-      record: { id: '', ...agent, ...record },
+      record: { id: '', ...agent, ...record, updatedAt: `2026-12-25T11:${time}Z` },
     });
     expect(reports).toEqual(
       [
         { type: 'status-removed', ...pane(1), recordIds: [''] },
         { type: 'other', name: 'program_resume_changed' },
-        status(1, { state: 'idle' }),
+        status(1, '22:03.735042', { state: 'idle' }),
         { type: 'other', name: 'title_changed' },
         { type: 'other', name: 'ports_changed' },
-        status(1, {}),
-        status(1, { message: 'Creating empty file spike-test.txt' }),
-        status(1, { state: 'done' }),
+        status(1, '22:14.498639', {}),
+        status(1, '22:15.772356', { message: 'Creating empty file spike-test.txt' }),
+        status(1, '22:17.076021', { state: 'done' }),
         { type: 'other', name: 'process_changed' },
         { type: 'other', name: 'block_created' },
         { type: 'other', name: 'block_owner_changed' },
         { type: 'other', name: 'window_created' },
-        { type: 'other', name: 'session_view_changed' },
-        status(1, {
+        { type: 'layout-changed', sessionId: 'session:1' },
+        status(1, '22:42.526959', {
           state: 'blocked',
           kind: 'question',
           message: 'answer: Which colour do you want? (Red · Green · Blue)',
         }),
-        status(2, {
+        status(2, '23:07.53006', {
           state: 'blocked',
           kind: 'permission',
           message: 'approve Write: /Users/me/scratch/note.txt',
@@ -216,7 +299,10 @@ describe('following', () => {
 
   test('takes the record ID of a status change from beside the record', async () => {
     await connectAndSettle();
-    const details = { id: 'task-1', record: { state: 'working', effective_app: 'claude-code' } };
+    const details = {
+      id: 'task-1',
+      record: { state: 'working', effective_app: 'claude-code', updated_at: 'now' },
+    };
     const event = {
       type: 'block_event',
       payload: { block_id: 'block:1', name: 'program_status_changed', payload: details },

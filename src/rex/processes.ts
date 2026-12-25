@@ -2,10 +2,22 @@ import { execFile, spawn } from 'node:child_process';
 
 /** Every way the Rex adapter starts a process. Tests replace it with a fake Rex. */
 export interface ProcessRunner {
-  /** Runs to completion and gives the standard output. Rejects on failure or after `timeoutMs`. */
+  /**
+   * Runs to completion and gives the standard output. Rejects after `timeoutMs`, and with a
+   * `ProgramFailure` when the program ran and reported failure.
+   */
   run(program: string, args: string[], timeoutMs: number): Promise<string>;
   /** Starts a process that keeps running. `onEnd` is called once, however it ends. */
   start(program: string, args: string[], handlers: StreamHandlers): RunningProcess;
+}
+
+export class ProgramFailure extends Error {
+  readonly exitCode: number;
+
+  constructor(message: string, exitCode: number) {
+    super(message);
+    this.exitCode = exitCode;
+  }
 }
 
 export interface StreamHandlers {
@@ -32,8 +44,10 @@ export const systemProcesses: ProcessRunner = {
           resolve(stdout);
         } else if (error.killed === true) {
           reject(new Error(`no answer within ${timeoutMs} ms`));
+        } else if (typeof error.code === 'number') {
+          reject(new ProgramFailure(stderr.trim() || error.message, error.code));
         } else {
-          reject(new Error(stderr.trim() || error.message));
+          reject(new Error(error.message));
         }
       });
     });

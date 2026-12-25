@@ -1,15 +1,17 @@
 import {
   readEvent,
+  readForegroundFolder,
   readPanes,
   readSessions,
   readStatus,
-  readWorkingFolder,
   type ListedPane,
   type Pane,
   type RexEvent,
   type Session,
+  type StatusRecord,
 } from './messages.ts';
 import {
+  ProgramFailure,
   systemProcesses,
   type ProcessRunner,
   type RunningProcess,
@@ -25,7 +27,22 @@ export interface RexHandlers {
   onDisconnected(reason: string): void;
 }
 
+/** Looks up what events leave out. Each gives nothing if the pane or session no longer exists. */
+export interface PaneReader {
+  listPanes(sessionId: string): Promise<SessionPanes | undefined>;
+  readStatus(sessionId: string, paneId: string): Promise<StatusRecord[] | undefined>;
+  readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined>;
+}
+
+interface SessionPanes {
+  sessionLabel: string;
+  panes: ListedPane[];
+}
+
 const READ_TIMEOUT_MS = 5000;
+
+/** The exit code with which `rex` says that a target does not exist. */
+const NOT_FOUND = 3;
 
 // If the user stopped the Rex server, looking at it must not start it again.
 const NEVER_START_REX = '--autostart=false';
@@ -34,7 +51,7 @@ const NEVER_START_REX = '--autostart=false';
 const CLIENT_EVENTS = ['client_connected', 'client_disconnected', 'client_joined', 'client_left'];
 
 /** The only code that talks to Rex. It runs the `rex` program found by `locateRex`. */
-export class Rex {
+export class Rex implements PaneReader {
   private readonly program: string;
   private readonly processes: ProcessRunner;
 
@@ -45,11 +62,8 @@ export class Rex {
 
   /** Follows changes and reads the state they apply to. To reconnect, call it again. */
   connect(handlers: RexHandlers): RexConnection {
-    return new RexConnection(
-      handlers,
-      (stream) =>
-        this.processes.start(this.program, ['events', '--all', '--json', NEVER_START_REX], stream),
-      () => this.readSnapshot(),
+    return new RexConnection(this, handlers, (stream) =>
+      this.processes.start(this.program, ['events', '--all', '--json', NEVER_START_REX], stream),
     );
   }
 
@@ -60,25 +74,70 @@ export class Rex {
     return panes.flat();
   }
 
+  async listPanes(sessionId: string): Promise<SessionPanes | undefined> {
+    const [sessions, panes] = await Promise.all([
+      this.read('ls', '--json').then(readSessions),
+      this.readPaneList(sessionId),
+    ]);
+    const session = sessions.find((candidate) => candidate.sessionId === sessionId);
+    return session && panes && { sessionLabel: session.sessionLabel, panes };
+  }
+
+  async readStatus(sessionId: string, paneId: string): Promise<StatusRecord[] | undefined> {
+    const reply = await this.readFromPane(sessionId, paneId, 'program_status');
+    return reply === undefined ? undefined : readStatus(reply);
+  }
+
+  async readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined> {
+    const reply = await this.readFromPane(sessionId, paneId, 'process');
+    return reply === undefined ? undefined : readForegroundFolder(reply);
+  }
+
   private async readSession(session: Session): Promise<Pane[]> {
-    const panes = readPanes(await this.read('block', 'ls', '-s', session.sessionId, '--json'));
-    return Promise.all(panes.map((pane) => this.readPane(session, pane)));
+    const listed = (await this.readPaneList(session.sessionId)) ?? [];
+    const panes = await Promise.all(listed.map((pane) => this.readPane(session, pane)));
+    return panes.filter((pane) => pane !== undefined);
   }
 
-  private async readPane(session: Session, { isTerminal, ...pane }: ListedPane): Promise<Pane> {
+  /** Gives nothing for a pane that was closed since it was listed. */
+  private async readPane(
+    session: Session,
+    { isTerminal, ...pane }: ListedPane,
+  ): Promise<Pane | undefined> {
+    const { sessionId } = session;
     // Other kinds of pane have no programs, and Rex refuses to answer for them.
-    const records = isTerminal
-      ? readStatus(await this.readFromPane(session.sessionId, pane.paneId, 'program_status'))
-      : [];
-    const folder =
-      records.length > 0
-        ? readWorkingFolder(await this.readFromPane(session.sessionId, pane.paneId, 'process'))
-        : {};
-    return { ...session, ...pane, records, ...folder };
+    const records = isTerminal ? await this.readStatus(sessionId, pane.paneId) : [];
+    if (records === undefined) {
+      return undefined;
+    }
+    const workingFolder =
+      records.length > 0 ? await this.readWorkingFolder(sessionId, pane.paneId) : undefined;
+    return { ...session, ...pane, records, ...(workingFolder !== undefined && { workingFolder }) };
   }
 
-  private readFromPane(sessionId: string, paneId: string, method: string): Promise<string> {
-    return this.read('block', 'call', '-s', sessionId, '-b', paneId, method);
+  private async readPaneList(sessionId: string): Promise<ListedPane[] | undefined> {
+    const reply = await this.readIfFound('block', 'ls', '-s', sessionId, '--json');
+    return reply === undefined ? undefined : readPanes(reply);
+  }
+
+  private readFromPane(
+    sessionId: string,
+    paneId: string,
+    method: string,
+  ): Promise<string | undefined> {
+    return this.readIfFound('block', 'call', '-s', sessionId, '-b', paneId, method);
+  }
+
+  /** Panes close at any time, so an answer that one does not exist is not a failed read. */
+  private async readIfFound(...args: string[]): Promise<string | undefined> {
+    try {
+      return await this.read(...args);
+    } catch (error) {
+      if (error instanceof ProgramFailure && error.exitCode === NOT_FOUND) {
+        return undefined;
+      }
+      throw error;
+    }
   }
 
   private read(...args: string[]): Promise<string> {
@@ -86,8 +145,12 @@ export class Rex {
   }
 }
 
-/** One run of the event process, from `connect()` until it stops or fails. */
-class RexConnection {
+/**
+ * One run of the event process, from `connect()` until it stops or fails. Its reads belong to
+ * the connection: one that fails ends it, and none gives an answer once it has ended.
+ */
+class RexConnection implements PaneReader {
+  private readonly rex: Rex;
   private readonly handlers: RexHandlers;
   private readonly process: RunningProcess;
   private isOpen = true;
@@ -96,10 +159,11 @@ class RexConnection {
   private partialLine = '';
 
   constructor(
+    rex: Rex,
     handlers: RexHandlers,
     startEvents: (stream: StreamHandlers) => RunningProcess,
-    readSnapshot: () => Promise<Pane[]>,
   ) {
+    this.rex = rex;
     this.handlers = handlers;
     this.process = startEvents({
       onOutput: (chunk) => {
@@ -109,14 +173,19 @@ class RexConnection {
         this.disconnect(`the Rex event stream stopped: ${reason}`);
       },
     });
-    readSnapshot().then(
-      (panes) => {
-        this.deliverSnapshot(panes);
-      },
-      (error: unknown) => {
-        this.disconnect(`reading from Rex failed: ${String(error)}`);
-      },
-    );
+    void this.start();
+  }
+
+  listPanes(sessionId: string): Promise<SessionPanes | undefined> {
+    return this.whileOpen(this.rex.listPanes(sessionId));
+  }
+
+  readStatus(sessionId: string, paneId: string): Promise<StatusRecord[] | undefined> {
+    return this.whileOpen(this.rex.readStatus(sessionId, paneId));
+  }
+
+  readWorkingFolder(sessionId: string, paneId: string): Promise<string | undefined> {
+    return this.whileOpen(this.rex.readWorkingFolder(sessionId, paneId));
   }
 
   stop(): void {
@@ -131,8 +200,19 @@ class RexConnection {
     }
   }
 
-  private deliverSnapshot(panes: Pane[]): void {
-    if (!this.isOpen) {
+  private async whileOpen<T>(read: Promise<T>): Promise<T | undefined> {
+    try {
+      const answer = await read;
+      return this.isOpen ? answer : undefined;
+    } catch (error) {
+      this.disconnect(`reading from Rex failed: ${String(error)}`);
+      return undefined;
+    }
+  }
+
+  private async start(): Promise<void> {
+    const panes = await this.whileOpen(this.rex.readSnapshot());
+    if (panes === undefined) {
       return;
     }
     this.handlers.onSnapshot(panes);

@@ -12,6 +12,8 @@ export interface StatusRecord {
   effectiveProgram?: string;
   title?: string;
   message?: string;
+  /** When Rex received the report. Two reports of the same state differ in this. */
+  updatedAt: string;
 }
 
 export interface Session {
@@ -39,6 +41,8 @@ export type RexEvent =
   | { type: 'status-changed'; sessionId: string; paneId: string; record: StatusRecord }
   | { type: 'status-removed'; sessionId: string; paneId: string; recordIds: string[] }
   | { type: 'pane-closed'; sessionId: string; paneId: string }
+  /** Panes were placed, moved, taken out of a tab, or focused. */
+  | { type: 'layout-changed'; sessionId: string }
   | { type: 'session-destroyed'; sessionId: string }
   | { type: 'other'; name: string };
 
@@ -64,9 +68,9 @@ export function readStatus(json: string): StatusRecord[] {
 }
 
 /** The foreground program's working folder. Rex leaves it out when it cannot tell. */
-export function readWorkingFolder(json: string): { workingFolder?: string } {
+export function readForegroundFolder(json: string): string | undefined {
   const { foreground } = fields(JSON.parse(json));
-  return isFields(foreground) ? optionalText(foreground, 'cwd', 'workingFolder') : {};
+  return isFields(foreground) ? optionalText(foreground, 'cwd', 'folder').folder : undefined;
 }
 
 /** Reads one line of `rex events --json`. Gives nothing if it is not valid JSON. */
@@ -100,6 +104,9 @@ function readKnownEvent(event: unknown): RexEvent {
 function readSessionEvent(sessionId: string, { type, payload }: Fields): RexEvent {
   if (type === 'block_closed') {
     return { type: 'pane-closed', sessionId, paneId: text(fields(payload), 'block_id') };
+  }
+  if (type === 'session_view_changed') {
+    return { type: 'layout-changed', sessionId };
   }
   if (type === 'block_event') {
     const { name, payload: details } = fields(payload);
@@ -146,6 +153,7 @@ function readRecord(record: Fields): StatusRecord {
     ...optionalText(record, 'effective_app', 'effectiveProgram'),
     ...optionalText(record, 'title', 'title'),
     ...optionalText(record, 'msg', 'message'),
+    updatedAt: text(record, 'updated_at'),
   };
 }
 

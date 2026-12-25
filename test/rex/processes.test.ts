@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { systemProcesses, type RunningProcess } from '../../src/rex/processes.ts';
+import { ProgramFailure, systemProcesses, type RunningProcess } from '../../src/rex/processes.ts';
 
 // Real processes, but never Rex: Node running a line of script.
 const script = (code: string) => ['-e', code];
@@ -11,10 +11,12 @@ describe('run', () => {
     expect(output).toBe('hi\n');
   });
 
-  test('fails with what the program printed as its error', async () => {
+  test('fails with the exit code and what the program printed as its error', async () => {
     const args = script('console.error("no server"); process.exitCode = 4');
 
-    await expect(systemProcesses.run(process.execPath, args, 5000)).rejects.toThrow(/^no server$/);
+    await expect(systemProcesses.run(process.execPath, args, 5000)).rejects.toThrow(
+      new ProgramFailure('no server', 4),
+    );
   });
 
   test('fails when the program does not exist', async () => {
