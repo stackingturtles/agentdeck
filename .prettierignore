@@ -1,0 +1,6 @@
+# Planning documents belong to Planning; nobody else reformats them.
+docs/
+dist/
+coverage/
+reports/
+package-lock.json

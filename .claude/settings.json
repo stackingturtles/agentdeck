@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "additionalDirectories": ["/Users/ijonas/.local/state/agent-workflows/agentdeck"],
+    "allow": [
+      "Bash(make help)",
+      "Bash(make build)",
+      "Bash(make test)",
+      "Bash(make lint)",
+      "Bash(make static-analysis)",
+      "Bash(make format-check)",
+      "Bash(make dependency-audit)",
+      "Bash(make quality-crap-test)",
+      "Bash(make quality-crap)"
+    ],
+    "ask": ["Bash(git push:*)"]
+  },
+  "enabledPlugins": { "devproc@devproc": true }
+}

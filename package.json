@@ -1,0 +1,36 @@
+{
+  "name": "agentdeck",
+  "version": "0.1.0",
+  "description": "Shows and controls the coding agents running in Rex on a Stream Deck XL",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24.17.0 <25"
+  },
+  "bin": {
+    "agentdeck": "dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "agentdeck": "node dist/main.js"
+  },
+  "dependencies": {
+    "@elgato-stream-deck/node": "7.9.0",
+    "@julusian/jpeg-turbo": "3.2.0",
+    "@napi-rs/canvas": "1.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-istanbul": "5.1.2",
+    "eslint": "10.17.0",
+    "knip": "6.58.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

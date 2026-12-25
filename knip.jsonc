@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  "entry": ["src/main.ts", "tools/crap/cli.ts"],
+  "project": ["src/**/*.ts", "test/**/*.ts", "tools/**/*.ts"],
+  "vitest": { "config": ["vitest.config.ts", "tools/crap/vitest.config.ts"] },
+  "ignoreDependencies": [
+    "prettier", // only the Makefile runs it
+    // Installed during Setup, before the code that uses them exists. Once src/ imports one of
+    // these, Knip fails until its line here is removed.
+    "@elgato-stream-deck/node",
+    "@julusian/jpeg-turbo",
+    "@napi-rs/canvas",
+  ],
+  "treatConfigHintsAsErrors": true,
+}
