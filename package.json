@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "description": "Shows and controls the coding agents running in Rex on a Stream Deck XL",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
+  "author": "Stacking Turtles Ltd (https://stackingturtles.io)",
+  "repository": "github:stackingturtles/agentdeck",
   "type": "module",
   "engines": {
     "node": ">=24.17.0 <25"
