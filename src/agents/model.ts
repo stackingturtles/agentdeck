@@ -5,9 +5,9 @@ type Program = 'claude-code' | 'codex';
 /** In needs-you order: the agents that most need the user come first. */
 const STATES = ['blocked', 'error', 'done', 'working', 'idle'] as const;
 
-type AgentState = (typeof STATES)[number];
+export type AgentState = (typeof STATES)[number];
 
-type BlockedOn = 'permission' | 'question' | 'sign-in';
+export type BlockedOn = 'permission' | 'question' | 'sign-in';
 
 /** A pane with a coding agent in it. */
 export interface Agent {

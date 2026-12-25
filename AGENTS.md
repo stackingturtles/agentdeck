@@ -53,7 +53,6 @@ ESLint enforces the import column. Create a folder when its first file is writte
 - Only type syntax that can be erased is allowed: no enums, namespaces or constructor parameter properties.
 - In `src/`, use the `private` keyword, not `#private` methods, and put decision logic (`?:`, `??`, loops and so on) inside functions, not at module level or in class field initialisers. The CRAP tooling cannot measure those and fails if it finds them.
 - `test.only`, skipped tests in a CRAP run, and tests without assertions fail.
-- `knip.jsonc` lists the three runtime packages as unused until `src/` imports them. Knip then fails until you delete the line.
 - Vitest may print an `ExperimentalWarning` about `stripTypeScriptTypes`. It is expected: `vitest.config.ts` uses that Node function to keep coverage positions exact.
 
 ## CRAP policy

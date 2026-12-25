@@ -5,9 +5,6 @@
   "vitest": { "config": ["vitest.config.ts", "tools/crap/vitest.config.ts"] },
   "ignoreDependencies": [
     "prettier", // only the Makefile runs it
-    // Installed during Setup, before the code that uses them exists. Once src/ imports one of
-    // these, Knip fails until its line here is removed.
-    "@napi-rs/canvas",
   ],
   "treatConfigHintsAsErrors": true,
 }
