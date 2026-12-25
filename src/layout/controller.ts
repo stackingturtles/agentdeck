@@ -73,6 +73,18 @@ export class Controller {
   private pressControl(control: Control): void {
     if (!isLit(control, this.view())) {
       this.showFeedback(control, 'not-available', NOTICE_MS);
+    } else if (control === 'NEXT') {
+      this.selectNextBlocked();
+    }
+  }
+
+  /** Goes through the blocked agents in order, and from the last one back to the first. */
+  private selectNextBlocked(): void {
+    const blocked = (this.agents ?? []).filter(({ state }) => state === 'blocked');
+    const current = blocked.findIndex(({ paneId }) => paneId === this.selectedPaneId);
+    const next = blocked[(current + 1) % blocked.length];
+    if (next !== undefined) {
+      this.select(next, 'NEXT');
     }
   }
 
