@@ -29,7 +29,7 @@ Set up with `npm ci` (Node 24.17 or later in the 24 line). It installs only into
 | `make quality-crap [OUTPUT=reports/<new>]` | Runs the unit tests with coverage and scores every function                                                      |
 | `make quality-crap-report RUN=<run>`       | Rebuilds the reports of an earlier run, if nothing has changed since                                             |
 
-After `make build`, start the program from this folder with `npm run --silent agentdeck -- <options>` or `node dist/main.js <options>`. Do not install a machine-wide command (`npm link`, `npm -g`) without the user's explicit go-ahead.
+After `make build`, start the program from this folder with `npm run --silent agentdeck -- <options>` or `node dist/main.js <options>`. `scripts/login-item.sh install` starts it at login through a LaunchAgent and restarts it after a crash (`uninstall` undoes that; log in `~/Library/Logs/agentdeck.log`). The user asked for this on 2026-12-25, ahead of the planning documents, which still list it as deferred. While it is loaded it holds the deck, so uninstall it before running the verification skill, and reinstall after `make build` or a Node upgrade. Do not install a machine-wide command (`npm link`, `npm -g`) without the user's explicit go-ahead.
 
 Coding finishes with `make test`, `make lint`, `make static-analysis` and `make format-check` passing. A check that could not run has not passed.
 
