@@ -1,0 +1,189 @@
+{
+  "ls --json": {
+    "sessions": [
+      {
+        "session_id": "session:one",
+        "label": "agentdeck-throwaway"
+      },
+      {
+        "session_id": "session:two",
+        "label": "agentdeck-throwaway-2"
+      }
+    ]
+  },
+  "block ls -s session:one --json": {
+    "blocks": [
+      {
+        "block_id": "block:claude-done",
+        "label": "shell",
+        "creator_name": "com.superlogical.terminal",
+        "flavor": "com.superlogical.terminal.shell",
+        "host_id": "host",
+        "placement": "placed",
+        "window_id": "window:one",
+        "owner": "client:app"
+      },
+      {
+        "block_id": "block:claude-blocked",
+        "label": "shell",
+        "creator_name": "com.superlogical.terminal",
+        "flavor": "com.superlogical.terminal.shell",
+        "host_id": "host",
+        "placement": "placed",
+        "window_id": "window:two"
+      }
+    ]
+  },
+  "block call -s session:one -b block:claude-done program_status": {
+    "records": [
+      {
+        "state": "done",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "updated_at": "2026-12-25T12:09:43.916804Z",
+        "owner": {
+          "pid": 92622,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "block call -s session:one -b block:claude-done process": {
+    "last_exit": null,
+    "child": {
+      "pid": 92622,
+      "user_id": 501,
+      "user": "me",
+      "name": "claude",
+      "path": "/Users/me/.local/share/claude/versions/bundles/2.1.358@2e91923ba1d1.8e190704/claude.app/Contents/MacOS/claude",
+      "invoked_path": "/Users/me/.local/bin/claude",
+      "argv0": "claude",
+      "cwd": "/Users/me/scratch"
+    },
+    "foreground": {
+      "pid": 92622,
+      "user_id": 501,
+      "user": "me",
+      "name": "claude",
+      "path": "/Users/me/.local/share/claude/versions/bundles/2.1.358@2e91923ba1d1.8e190704/claude.app/Contents/MacOS/claude",
+      "invoked_path": "/Users/me/.local/bin/claude",
+      "argv0": "claude",
+      "cwd": "/Users/me/scratch"
+    },
+    "home": "/Users/me"
+  },
+  "block call -s session:one -b block:claude-blocked program_status": {
+    "records": [
+      {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude-code",
+        "effective_app": "claude-code",
+        "msg": "approve Update: /Users/me/scratch/ed.txt",
+        "updated_at": "2026-12-25T12:16:00.743879Z",
+        "owner": {
+          "pid": 791,
+          "name": "claude"
+        }
+      }
+    ]
+  },
+  "block call -s session:one -b block:claude-blocked process": {
+    "last_exit": null,
+    "child": {
+      "pid": 791,
+      "user_id": 501,
+      "user": "me",
+      "name": "claude",
+      "path": "/Users/me/.local/share/claude/versions/bundles/2.1.358@2e91923ba1d1.8e190704/claude.app/Contents/MacOS/claude",
+      "invoked_path": "/Users/me/.local/bin/claude",
+      "argv0": "claude",
+      "cwd": "/Users/me/scratch"
+    },
+    "foreground": {
+      "pid": 791,
+      "user_id": 501,
+      "user": "me",
+      "name": "claude",
+      "path": "/Users/me/.local/share/claude/versions/bundles/2.1.358@2e91923ba1d1.8e190704/claude.app/Contents/MacOS/claude",
+      "invoked_path": "/Users/me/.local/bin/claude",
+      "argv0": "claude",
+      "cwd": "/Users/me/scratch"
+    },
+    "home": "/Users/me"
+  },
+  "block ls -s session:two --json": {
+    "blocks": [
+      {
+        "block_id": "block:cargo",
+        "label": "shell",
+        "creator_name": "com.superlogical.terminal",
+        "flavor": "com.superlogical.terminal.shell",
+        "host_id": "host",
+        "placement": "placed",
+        "window_id": "window:three"
+      },
+      {
+        "block_id": "block:unplaced",
+        "label": "shell",
+        "creator_name": "com.superlogical.terminal",
+        "flavor": "com.superlogical.terminal.shell",
+        "host_id": "host",
+        "placement": "detached"
+      }
+    ]
+  },
+  "block call -s session:two -b block:unplaced program_status": {
+    "records": []
+  },
+  "block call -s session:two -b block:cargo program_status": {
+    "records": [
+      {
+        "state": "working",
+        "app": "cargo",
+        "effective_app": "cargo",
+        "msg": "Compiling",
+        "updated_at": "2026-12-25T12:16:20.699338Z",
+        "owner": {
+          "pid": 21389,
+          "name": "bash"
+        }
+      },
+      {
+        "id": "tests",
+        "state": "blocked",
+        "effective_app": "cargo",
+        "title": "Unit tests",
+        "updated_at": "2026-12-25T12:16:20.702138Z",
+        "owner": {
+          "pid": 21389,
+          "name": "bash"
+        }
+      }
+    ]
+  },
+  "block call -s session:two -b block:cargo process": {
+    "last_exit": null,
+    "child": {
+      "pid": 21389,
+      "user_id": 501,
+      "user": "me",
+      "name": "sleep",
+      "path": "/bin/sleep",
+      "invoked_path": "/bin/sleep",
+      "argv0": "sleep",
+      "cwd": "/Users/me/scratch"
+    },
+    "foreground": {
+      "pid": 21389,
+      "user_id": 501,
+      "user": "me",
+      "name": "sleep",
+      "path": "/bin/sleep",
+      "invoked_path": "/bin/sleep",
+      "argv0": "sleep",
+      "cwd": "/Users/me/scratch"
+    },
+    "home": "/Users/me"
+  }
+}

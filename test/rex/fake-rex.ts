@@ -1,0 +1,52 @@
+import type { ProcessRunner, RunningProcess, StreamHandlers } from '../../src/rex/processes.ts';
+import recorded from './fixtures/snapshot.json' with { type: 'json' };
+
+/** The event process, as started by the adapter. The test decides what it prints and when. */
+interface FakeEventProcess extends StreamHandlers {
+  command: string;
+  stopped: boolean;
+}
+
+/** Stands in for the `rex` program. Read calls replay `fixtures/snapshot.json`. */
+export class FakeRex implements ProcessRunner {
+  /** Every process started, in order, without the program name. */
+  readonly commands: string[] = [];
+  readonly timeouts: number[] = [];
+  readonly eventProcesses: FakeEventProcess[] = [];
+  /** Replies that differ from the recording. */
+  readonly replies = new Map<string, () => Promise<string>>();
+
+  run(_program: string, args: string[], timeoutMs: number): Promise<string> {
+    const command = args.join(' ');
+    this.commands.push(command);
+    this.timeouts.push(timeoutMs);
+    const reply = this.replies.get(command);
+    if (reply !== undefined) {
+      return reply();
+    }
+    const call = command.replace(' --autostart=false', '');
+    return call in recorded
+      ? Promise.resolve(JSON.stringify(recorded[call as keyof typeof recorded]))
+      : Promise.reject(new Error(`not recorded: ${command}`));
+  }
+
+  start(_program: string, args: string[], handlers: StreamHandlers): RunningProcess {
+    const command = args.join(' ');
+    this.commands.push(command);
+    const started = { ...handlers, command, stopped: false };
+    this.eventProcesses.push(started);
+    return {
+      stop() {
+        started.stopped = true;
+      },
+    };
+  }
+
+  get events(): FakeEventProcess {
+    const [started] = this.eventProcesses;
+    if (started === undefined) {
+      throw new Error('no event process was started');
+    }
+    return started;
+  }
+}
