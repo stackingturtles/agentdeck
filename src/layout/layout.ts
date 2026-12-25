@@ -67,6 +67,7 @@ export function selectedAgent({ agents = [], selectedPaneId }: View): Agent | un
 export function isLit(control: Control, view: View): boolean {
   switch (control) {
     case 'APPROVE':
+    case 'DENY':
       return isClaudeCodeIn('blocked', view);
     case 'NEXT':
       return (view.agents ?? []).some(({ state }) => state === 'blocked');

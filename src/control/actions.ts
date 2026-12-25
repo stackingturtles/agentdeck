@@ -19,6 +19,11 @@ export function approve(rex: PaneActions, agent: Agent): Promise<Answer> {
   return answer(rex, agent, ({ approvalKeys }) => approvalKeys);
 }
 
+/** Refuses the permission prompt an agent is showing now, if Escape is known to do just that. */
+export function deny(rex: PaneActions, agent: Agent): Promise<Answer> {
+  return answer(rex, agent, ({ escapeProven }) => (escapeProven ? ['Escape'] : undefined));
+}
+
 async function answer(
   rex: PaneActions,
   { sessionId, paneId }: Agent,

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Agent } from '../agents/model.ts';
-import { approve, type PaneActions } from '../control/actions.ts';
+import { approve, deny, type PaneActions } from '../control/actions.ts';
 import type { Deck } from '../deck/adapter.ts';
 import { renderFace, type Control, type Face } from '../render/faces.ts';
 import type { Rex } from '../rex/adapter.ts';
@@ -22,7 +22,7 @@ export type RexActions = Pick<Rex, 'jumpTo'> & PaneActions;
 
 const FEEDBACK_MS: Record<Outcome, number> = { ok: 300, failed: 1000, 'not-available': 1000 };
 /** What the keys that act on the selected agent do. */
-const ACTIONS = { APPROVE: approve };
+const ACTIONS = { APPROVE: approve, DENY: deny };
 
 type Action = keyof typeof ACTIONS;
 
@@ -43,7 +43,7 @@ export class Controller {
   private agents: Agent[] | undefined;
   /** By pane, so that it stays with the agent when the order changes or Rex is away. */
   private selectedPaneId: string | undefined;
-  /** From a press of APPROVE until its result is known, so that nothing is sent twice. */
+  /** From a press of one of those keys until its result is known, so that nothing is sent twice. */
   private isActing = false;
   /** Called after every update from Rex. */
   private onUpdate: () => void = () => undefined;
