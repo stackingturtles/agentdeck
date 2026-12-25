@@ -50,9 +50,7 @@ async function show(rex: Rex, system: System): Promise<number> {
   });
   const controller = new Controller(rex, system.print);
   const rexLink = new RexLink(rex, controller, system.print);
-  const deckLink = new DeckLink(system.deckLibrary, controller, system.print, () => {
-    stop(1);
-  });
+  const deckLink = new DeckLink(system.deckLibrary, controller, system.print);
   const exitCode = await stopped;
   rexLink.stop();
   await deckLink.stop();

@@ -24,10 +24,10 @@ type OpenResult =
 
 /** The parts of the deck library that are used. Tests replace it with a fake. */
 export interface DeckLibrary {
-  list(): Promise<{ path: string; model: string }[]>;
-  open(path: string): Promise<DeckDevice>;
+  list: () => Promise<{ path: string; model: string }[]>;
+  open: (path: string) => Promise<DeckDevice>;
   /** Rejects if it is missing. The library then quietly uses one that is far slower. */
-  loadFastEncoder(): Promise<unknown>;
+  loadFastEncoder: () => Promise<unknown>;
 }
 
 export type DeckDevice = Pick<
@@ -46,25 +46,23 @@ export const deckLibrary: DeckLibrary = {
 
 /** Takes over the first Stream Deck XL. No other program can use it until it is closed. */
 export async function openDeck(handlers: DeckHandlers, library = deckLibrary): Promise<OpenResult> {
-  let device: DeckDevice;
   try {
     const xl = (await library.list()).find(({ model }) => model === 'xl');
     if (xl === undefined) {
       return { result: 'not-found' };
     }
-    device = await library.open(xl.path);
+    // Before opening, so that the deck is handed over before it can report anything.
+    const isFast = await library.loadFastEncoder().then(
+      () => true,
+      () => false,
+    );
+    const deck = new Deck(await library.open(xl.path), handlers);
+    return { result: 'opened', deck, ...(!isFast && { warning: 'slow-encoder' }) };
   } catch (error) {
     const message = messageOf(error);
     return /exclusive access|already open/i.test(message)
       ? { result: 'in-use' }
       : { result: 'failed', message };
-  }
-  const deck = new Deck(device, handlers);
-  try {
-    await library.loadFastEncoder();
-    return { result: 'opened', deck };
-  } catch {
-    return { result: 'opened', deck, warning: 'slow-encoder' };
   }
 }
 

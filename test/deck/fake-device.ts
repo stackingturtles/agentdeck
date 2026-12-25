@@ -63,7 +63,7 @@ export class FakeDevice extends EventEmitter {
 }
 
 /** A library that finds one Stream Deck XL, after a deck of another model. */
-export function fakeLibrary(device: FakeDevice): DeckLibrary & { opened: string[] } {
+export function fakeLibrary(plugged: () => FakeDevice): DeckLibrary & { opened: string[] } {
   const opened: string[] = [];
   return {
     opened,
@@ -74,7 +74,7 @@ export function fakeLibrary(device: FakeDevice): DeckLibrary & { opened: string[
       ]),
     open(path) {
       opened.push(path);
-      return Promise.resolve(device.asDevice());
+      return Promise.resolve(plugged().asDevice());
     },
     loadFastEncoder: () => Promise.resolve(),
   };

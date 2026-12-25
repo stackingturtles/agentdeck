@@ -251,7 +251,7 @@ class RexConnection implements PaneReader {
       const answer = await read;
       return this.isOpen ? answer : undefined;
     } catch (error) {
-      this.disconnect(`reading from Rex failed: ${String(error)}`);
+      this.disconnect(`reading from Rex failed: ${messageOf(error)}`);
       return undefined;
     }
   }

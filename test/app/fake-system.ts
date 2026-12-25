@@ -8,8 +8,9 @@ export class FakeSystem implements System {
   readonly lines: string[] = [];
   readonly searchPath = undefined;
   readonly home = '/nonexistent';
-  readonly device = new FakeDevice();
-  readonly deckLibrary = fakeLibrary(this.device);
+  /** The deck that is plugged in. */
+  device = new FakeDevice();
+  readonly deckLibrary = fakeLibrary(() => this.device);
   readonly processes = new FakeRex();
   /** What the user or the system does to stop the command. */
   requestStop: () => void = () => undefined;

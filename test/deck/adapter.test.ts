@@ -18,7 +18,7 @@ let lost: string[];
 
 beforeEach(() => {
   device = new FakeDevice();
-  library = fakeLibrary(device);
+  library = fakeLibrary(() => device);
   pressed = [];
   lost = [];
 });
