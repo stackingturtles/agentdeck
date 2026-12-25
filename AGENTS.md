@@ -2,7 +2,7 @@
 
 AgentDeck (`agentdeck`) shows the coding agents running in the local Rex server on a Stream Deck XL and lets the user jump to, approve, deny or stop them from the deck. TypeScript on Node 24, macOS arm64 only.
 
-This project follows the development process in `/Users/ijonas/proj/devproc/process.md` (default verification profile). This file records what is specific to this project.
+This project follows the development process in `/Users/ijonas/proj/devproc/process.md` (devproc 1.4.0, with its default verification profile `shared-verification-v1`). This file records what is specific to this project.
 
 ## Planning documents
 
@@ -31,7 +31,7 @@ Set up with `npm ci` (Node 24.17 or later in the 24 line). It installs only into
 
 After `make build`, start the program from this folder with `npm run --silent agentdeck -- <options>` or `node dist/main.js <options>`. `scripts/login-item.sh install` starts it at login through a LaunchAgent and restarts it after a crash (`uninstall` undoes that; log in `~/Library/Logs/agentdeck.log`). The user asked for this on 2026-12-25, ahead of the planning documents, which still list it as deferred. While it is loaded it holds the deck, so uninstall it before running the verification skill, and reinstall after `make build` or a Node upgrade. Do not install a machine-wide command (`npm link`, `npm -g`) without the user's explicit go-ahead.
 
-Coding finishes with `make test`, `make lint`, `make static-analysis` and `make format-check` passing. A check that could not run has not passed.
+While editing and fixing, the coder runs only the affected tests with `node_modules/.bin/vitest run test/<file>.test.ts` and reports the remaining gates as pending. One verification owner then runs `make lint`, `make static-analysis`, `make format-check` and `make quality-crap` once per frozen candidate. That coverage run executes every unit test and fails if one fails, so it is also the test gate. A check that could not run has not passed.
 
 Generated output stays in its normal place and is not committed: `dist/`, `coverage/`, `reports/`, `node_modules/`.
 
@@ -73,7 +73,7 @@ Profile `agentdeck-typescript-v1`, implemented in `tools/crap/`:
 ## Roles and stages
 
 - The five role agents (`devproc:planner`, `coder`, `researcher`, `reviewer`, `infra`) and the `devproc` plugin must stay enabled. They do not delegate. Their limits are instructions, not a sandbox.
-- **Setup** (coder) configures the tooling described here. **Coding** (coder, on the Opus model) follows the build plan, tests every acceptance criterion, simplifies with `code-simplifier`, passes the four gates above and maintains the verification skill. **Reviewing** (reviewer) checks the exact candidate in six steps: code review, acceptance-criterion tests, `make quality-crap`, verification-skill relevance, running that skill, `make dependency-audit`. The reviewer reports; the coder makes every fix.
+- **Setup** (coder) configures the tooling described here. **Coding** (coder, on the Opus model) follows the build plan, tests every acceptance criterion, simplifies with `code-simplifier`, runs the affected tests and maintains the verification skill. **Reviewing**: the verification owner runs the candidate checks above, the verification skill's journeys and `make dependency-audit` once; three fresh read-only reviewers then decide code review, acceptance-criterion tests and verification-skill relevance in parallel from that evidence. Findings follow the process's review loop: one batch per round to the same coder, one evidence refresh by the owner, closure by the reviewer who raised each finding, and a user decision after two fix rounds. The coder makes every fix. A bug fix or minor enhancement may take the process's small-change lane once the user accepts its change brief.
 - One writer at a time in this checkout.
 
 **Verification skill.** `skills/verify-agentdeck/SKILL.md`, with its feature map in `skills/verify-agentdeck/features/`. `node skills/verify-agentdeck/scripts/verify.ts all` runs the journeys that need no person, on the real deck and a separate Rex server; `desk-checklist.md` is for the user at the desk. Evidence goes to `reports/verify/`. The coder keeps it current with `maintain-verification-skill` when behaviour changes. Its scripts are covered by lint, static analysis and formatting, but are not in the CRAP scope, which is `src/`.
