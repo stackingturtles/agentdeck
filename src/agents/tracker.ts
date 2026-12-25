@@ -44,13 +44,10 @@ export class AgentTracker {
     this.panes.clear();
     for (const { sessionId, sessionLabel, paneId, tabId, records, workingFolder } of panes) {
       this.sessionLabels.set(sessionId, sessionLabel);
-      this.panes.set(paneId, {
-        sessionId,
-        paneId,
-        tabId,
-        records: new Map(records.map((record) => [record.id, record])),
-        ...(records.length > 0 && { folder: { isDone: true, path: workingFolder } }),
-      });
+      const pane = this.addPane(sessionId, paneId, tabId, records);
+      if (records.length > 0) {
+        pane.folder = { isDone: true, path: workingFolder };
+      }
     }
     this.onChange();
   }
