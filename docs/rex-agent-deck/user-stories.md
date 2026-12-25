@@ -145,12 +145,16 @@ status: Backlog
 
 Pure logic: it takes a snapshot and then events and keeps the current list of agents. The "main record" is a pane's status record without a record ID; a "task record" is one with a record ID. If the real-Rex checks show that Claude Code or Rex behave differently from A14 or T5, that returns to Planning before the rule is changed.
 
+Two rules here are planner clarifications from build evidence (specification A14, section 8.1 and 9.2.1): only task records with the subagent ID form are counted, and a status record whose owning process has gone is discarded. Rex stays the only source of agent state (D6); the second rule only discards a record, and how the owner is checked is left to the coder. The subagent ID form is undocumented: if Claude Code changes it, the count disappears and nothing else is affected.
+
 ### Acceptance Criteria
 
 - [ ] A pane is an agent when its main record's effective program is `claude-code` or `codex`, or, when it has no main record, when any task record's effective program is one of those; a pane whose records are all for other programs (for example `cargo`) is not an agent; a pane not placed in a tab is not an agent.
 - [ ] An agent's state is its main record's state; with no main record it is idle; a state value other than working, idle, done, blocked or error is treated as idle.
 - [ ] A blocked agent's kind is permission, question or sign-in (Rex's `auth`); a missing or unknown kind gives "blocked with no kind".
-- [ ] The subagent count is the number of the pane's task records whose state is working or blocked; task records in any other state are not counted.
+- [ ] The subagent count is the number of the pane's task records whose record ID has the subagent form (the letter `a` followed by exactly 16 lowercase hexadecimal characters) and whose state is working or blocked; subagent records in any other state are not counted.
+- [ ] A task record for a background shell command (record ID of `b` followed by 8 lowercase letters or digits) in state working is not counted: a pane with 3 working subagent records and 1 working background-shell record has a subagent count of 3, and a pane with only the background-shell record has a count of 0.
+- [ ] When the process that owns a pane's status record is no longer running, the pane is not listed as an agent, although the fake Rex still reports the record; when the owning process is running, the same record lists the pane as an agent.
 - [ ] The project name is the last segment of the working folder (`/Users/x/proj/agentdeck` gives `agentdeck`); with no working folder it is the session label; with neither it is `unknown`.
 - [ ] Agents are ordered blocked, then error, then done, then working, then idle; within one state by project name (A to Z, ignoring case), then by pane ID. A test with at least six agents covering all five states and one same-state, same-name pair asserts the exact order.
 - [ ] Receiving the same state again for an agent with a newer report time leaves the order unchanged.

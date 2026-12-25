@@ -350,6 +350,7 @@ These follow from the decisions or from verified facts.
 - Treat an unknown state as idle and an unknown blocked kind as "not said", as Rex's own documentation instructs.
 - Ignore the connect and disconnect events that AgentDeck's own Rex calls cause.
 - Panes that report no status are not agents and get no key.
+- Rex keeps a crashed agent's status record for a while (at least 25 seconds observed after a forced kill; see 9.2.1, T5). A pane whose status record belongs to a process that is no longer running is not shown as an agent, even though Rex still reports the record. Rex remains the only source of agent state (D6): this check only discards a record whose owner has gone; it never creates or changes a state. (Planner clarification, 2026-12-25, within accepted revision 1; not yet reviewed by the user; to be shown at the desk verification.)
 
 **Process**
 
@@ -377,7 +378,7 @@ None of these were chosen by the user. Each is a default the specification adopt
 | A11 | **Start, exit and recovery.** If no deck is found at start, AgentDeck says so and waits for one. If the deck is held by another program, it names the likely cause (the Elgato app). On Ctrl-C or a terminate signal it clears the deck, restores the logo and releases the device. If the deck is unplugged it retries until it is back, then redraws everything. If Rex is unreachable the agent area shows a clear notice, control keys go dim, and AgentDeck reconnects and re-reads state by itself. | Parent recommendation, detailed by planner. Unplug and replug behaviour is untested. | If the library cannot recover from an unplug inside one process, recovery may mean AgentDeck restarting itself or asking the user to restart it. |
 | A12 | **Other libraries.** Key images are drawn with `@napi-rs/canvas` and encoded with `@julusian/jpeg-turbo`, as in the smoke test. | Planner, from the verified spike. | Setup may choose alternatives; only M1 and M2 are affected. |
 | A13 | **What counts as an agent pane.** A pane with a status record whose program is `claude-code` or `codex`. Other programs that report status are ignored. Panes not placed in any tab are not shown. | Planner. | The filter changes in M4. |
-| A14 | **An agent's state and subagent count.** The key's state is the agent's main status record. The subagent count is the number of that pane's separately reported tasks that are currently working or blocked; zero shows no number. | Planner. Subagent records have not yet been observed live from Claude Code. | The counting rule changes in M4 once real subagent records are seen (open question T4). |
+| A14 | **An agent's state and subagent count.** The key's state is the agent's main status record. The subagent count is the number of that pane's separately reported tasks that are subagents and are currently working or blocked; zero shows no number. A task is taken to be a subagent when its record ID has the subagent form seen in the build: the letter `a` followed by 16 lowercase hexadecimal characters. Other tasks, such as background shell commands (seen as `b` followed by 8 lowercase letters or digits), are not counted. | Planner. Clarified 2026-12-25 from build evidence (9.2.1, T4), within accepted revision 1; not yet reviewed by the user; to be shown at the desk verification. | The ID form is undocumented. If Claude Code changes it, the subagent count disappears from the keys. Nothing else is affected. |
 | A15 | **Project name.** The last part of the agent's working folder as Rex reports it. If Rex cannot report it, the session's label is used. Long names are shortened to fit. Two agents in the same project show the same name. | Planner. Working-folder lookup verified. | A second line (for example the session label) is added to the face. |
 | A16 | **Jump mechanics.** There is exactly one Rex Mac app on this Mac to control. A jump asks it to show the session and tab, focuses the pane, then brings Rex to the front. If Remote Control is off or the app is not found, the selection still changes, the key shows a failure cue and the terminal explains why. | Planner. Show-tab and bring-to-front verified. | With several Rex apps attached, a rule for choosing one is needed. |
 | A17 | **Finding Rex.** AgentDeck uses `rex` from the path if present, otherwise the standard install location, with an optional override given when starting the command. | Planner. | A setting is added. |
@@ -410,21 +411,24 @@ These need evidence, not a user decision. If an answer changes scope, behaviour 
 | T1 (settled) | What exact key sequence approves a Claude Code permission prompt once, and why was the agent in "accept edits" mode after the spike's approval? | D12 forbids anything that widens permissions. Approve stays jump-only for a prompt until this is proven for it. **Settled, see 9.2.1.** |
 | T2 (settled) | Does Escape cleanly refuse a real permission prompt, leaving the agent running and ready for the next instruction? | Deny stays jump-only until proven. **Settled, see 9.2.1.** |
 | T3 (settled) | Which prompt shapes go on the recognised list first (file create or edit, shell command, others), and what exactly identifies each? | Defines how useful Approve is on day one. The minimum is the file-write prompt. **Settled, see 9.2.1.** |
-| T4 | How does Claude Code report subagents to Rex, and are their records removed when they finish? | Defines the subagent count (A14). |
-| T5 | Does Rex remove an agent's status when the agent exits or crashes, or can a stale record linger? | A dead agent must not keep a key. |
+| T4 (settled) | How does Claude Code report subagents to Rex, and are their records removed when they finish? | Defines the subagent count (A14). **Settled, see 9.2.1.** |
+| T5 (settled) | Does Rex remove an agent's status when the agent exits or crashes, or can a stale record linger? | A dead agent must not keep a key. **Settled, see 9.2.1.** |
 | T6 | What does the deck library do on unplug, replug and Mac sleep and wake? | Recovery design (A11). |
 | T7 | How does the long-lived Rex event process behave over hours, and when the Rex server restarts? | Reliability of A2. |
-| T8 | What do Codex panes report in each state? | Codex keys rely on it (D13). Only the program name has been seen so far. |
+| T8 (settled for idle, working and done) | What do Codex panes report in each state? | Codex keys rely on it (D13). **Settled for three states, see 9.2.1.** |
 
 #### 9.2.1 Settled during the build
 
-Evidence reported by Coding (build step 2) and relayed by the parent session, 2026-12-25, with Claude Code 2.1.358. Code and fixtures are in local commits `f2173be` and `7426f35`. These are build findings, not user decisions. They confirm assumption A1 for the shapes listed; no fallback to jump-only was needed for them.
+Evidence reported by Coding and relayed by the parent session, 2026-12-25, with Claude Code 2.1.358 on Rex 1.0.1. Code and fixtures are in local commits `f2173be` and `7426f35` for T1 to T3, and `6a4eab2` and `6b4990f` for T4, T5 and T8. These are build findings, not user decisions. T1 to T3 confirm assumption A1 for the shapes listed; no fallback to jump-only was needed for them. T4 and T5 led to the planner clarifications in A14 and section 8.1.
 
 | ID | Answer | Evidence |
 |---|---|---|
 | T1 | The one-time approval key is the single character `1`. The "accept edits" mode seen in the spike was not caused by the approval key: that prompt had already been answered when the key arrived, and the stray character reached the input box. How that prompt was answered is not known for certain. | 90 of 90 approvals left the permission mode unchanged. |
 | T2 | Yes. Escape refuses the prompt, the action does not run, and the agent stays usable. | 48 of 48 Escape refusals. |
 | T3 | Four shapes are proven and on the recognised list: file-write, file-overwrite, file-edit, shell-command. | As above; fixtures in the commits named. |
+| T4 | Claude Code reports subagents as task records, and it reports background shell commands as task records too. The only difference seen is the record ID: subagents have `a` followed by 16 lowercase hexadecimal characters; shells have `b` followed by 8 lowercase letters or digits. Counting every task would overstate the count. | 3 subagents plus one background shell gave 4, and the figure stayed at 1 for about 40 seconds after the subagents finished. 5 subagent IDs and 2 shell IDs seen. The ID forms are undocumented. |
+| T5 | A normal exit removes the agent's status in about 1 second. After a forced kill, as in a crash, Rex keeps the stale record. | `/exit`, Codex `/quit` and SIGTERM: removed in about 1 second. SIGKILL: record still present after at least 25 seconds. |
+| T8 | A real Codex pane is listed as Codex, and its idle, working and done states matched Rex. Blocked and error were not observed for Codex. | One real Codex pane. |
 
 ### 9.3 Blockers
 
@@ -556,3 +560,4 @@ Verified 2026-12-25 on this Mac. These are facts, not decisions.
 | 1 | 2026-12-25 | First full draft from the three interview rounds and the two authorised spikes. |
 | 1 (record only) | 2026-12-25 | Recorded the user's acceptance of revision 1, its scope, and the review-record agreement. No change to content or meaning. |
 | 1 (clarification) | 2026-12-25 | Planner clarification in 5.4 of how Approve and Deny decide success or failure when another prompt is queued. Marked T1, T2 and T3 settled with the build evidence (9.2.1). Not a new revision; the clarification has not been reviewed by the user and is to be shown at the desk verification. |
+| 1 (clarification) | 2026-12-25 | Planner clarifications from build evidence: the subagent count counts only tasks with the subagent ID form (A14); a status record whose owning process has gone is discarded (section 8.1). Marked T4 and T5 settled, and T8 settled for idle, working and done (9.2.1). Not a new revision; not reviewed by the user; to be shown at the desk verification. |
