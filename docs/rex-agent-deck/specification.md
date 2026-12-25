@@ -5,7 +5,7 @@
 | Increment | Rex Agent Deck (`rex-agent-deck`) |
 | Product name | AgentDeck (command: `agentdeck`) |
 | Revision | 1, drafted 2026-12-25 |
-| Status | Revision 1 accepted by the user on 2026-12-25 (section 7, "Specification acceptance"). |
+| Status | Revision 1 accepted by the user on 2026-12-25 (section 7, "Specification acceptance"), with one amendment (D17) and three clarifications accepted the same day. |
 | Source of truth | This document. `user-stories.md` and `build-plan.md` are derived from it. |
 
 How to read this document: sections 1 to 4 say what is being built. Section 5 shows it. Sections 6 to 9 record what was decided, what is only assumed, and what is still open. Sections 10 and 11 say how we will know it works.
@@ -218,7 +218,9 @@ Rules behind the picture:
 - The check uses status read at the moment of the press, not what the key showed a moment ago. (Derived from D12.)
 - "Recognised" is a short allow-list. A prompt shape is added to it only after it has been approved correctly on a real Claude Code prompt. Everything else is unrecognised. (Derived from D12; see open question T3.)
 - The keys sent must approve once and leave the agent's permission mode unchanged. (D12; see open question T1.)
-- **How "success or failure" is decided (planner clarification, 2026-12-25, within accepted revision 1; not yet reviewed by the user; to be shown to the user at the desk verification).** The face tells the user whether the press worked. After Approve or Deny sends keys, success is shown as soon as the agent's main status is no longer blocked, **or** it is blocked on something other than what was answered: its message or report time has changed since the read made just before sending. This covers queued prompts, where the next prompt appears at once and the agent never leaves blocked (observed during the build). Failure is shown only when the same, unchanged block is still there 5 seconds after the send. In neither case is anything sent again. Stop is not affected.
+- **How "success or failure" is decided (planner clarification, 2026-12-25; accepted by the user on 2026-12-25, see section 7).** The face tells the user whether the press worked. After Approve or Deny sends keys, success is shown as soon as the agent's main status is no longer blocked, **or** it is blocked on something other than what was answered: its message or report time has changed since the read made just before sending. This covers queued prompts, where the next prompt appears at once and the agent never leaves blocked (observed during the build). Failure is shown only when the same, unchanged block is still there 5 seconds after the send. In neither case is anything sent again. Stop is not affected.
+- **Answer pause (Decision D17).** For one second after Approve or Deny has sent an answer, a press of either key is ignored, whichever agent is selected: nothing is read, nothing is sent, and there is no jump. The pause starts at the send and applies only when keys were actually sent. It does not shorten the rule that a control action in progress blocks further sends; whichever ends later applies. Stop, agent keys, Next waiting and Brightness are not affected. This stops a quick double press from answering a second, queued prompt the user has not seen.
+- **Faces during the answer pause.** Approve and Deny both show their dim face for the length of the pause, because a press would do nothing, except that the key that was pressed still shows its "ok" or "failed" feedback when that is due. An ignored press changes nothing on the deck and prints nothing. When the pause ends each key returns to its normal lit or dim face.
 
 ### 5.5 What happens when an agent key is tapped
 
@@ -267,7 +269,7 @@ flowchart LR
 
 ## 7. Decisions and approvals
 
-All decisions below were made by **the user (project owner)** on **2026-12-25**, in three interview rounds run by the parent session and relayed to the planner. In each round the user answered "Yes to all", accepting the recommended answer as worded. The scope of each approval is the text in the row and nothing wider.
+All decisions below were made by **the user (project owner)** on **2026-12-25**, in three interview rounds run by the parent session and relayed to the planner. In each round the user answered "Yes to all", accepting the recommended answer as worded. D17 was decided later the same day; its origin is given in its row. The scope of each approval is the text in the row and nothing wider.
 
 | ID | Decision | Scope and notes |
 |---|---|---|
@@ -287,6 +289,7 @@ All decisions below were made by **the user (project owner)** on **2026-12-25**,
 | D14 | **Documents and git.** Planning documents live in the project at `docs/rex-agent-deck/`. A git repository is created there during Setup. The coder may make local commits as stories complete. No pushes or remotes unless the user asks. | |
 | D15 | **Quality gate.** The process's complexity-and-coverage gate (CRAP score under 30) applies to all production code. The deck and Rex sit behind thin adapters that are unit-tested with fakes and checked on the real hardware in a separate verification run. | Detail in section 11. |
 | D16 | **Model for coding.** Coding work is to be done with the Opus model. | An instruction for how Coding is delegated; it does not change the product. |
+| D17 | **Answer pause.** For one second after Approve or Deny has sent an answer, a press of either key is ignored. | Decided 2026-12-25 after revision 1 was accepted, as a direct answer to a question from the parent session (see "Amendment and clarifications accepted after revision 1" below). Covers Approve and Deny only. Detail in 5.4. |
 
 ### User observation (not a decision)
 
@@ -308,6 +311,29 @@ Scope of this acceptance and authorisation:
 - Continue through user stories, the build plan, Setup, Coding, and up to real-deck verification, which is done with the user's help.
 - Installing the dependencies the project needs is authorised.
 - Not covered, because the reply does not mention them: a machine-wide `agentdeck` command (U4 still needs a later explicit go-ahead), and pushes, remotes or publishing (D14, local commits only, stands). Deployment is not covered.
+
+### Amendment and clarifications accepted after revision 1
+
+On 2026-12-25, during Coding, the parent session asked the user:
+
+> "Quick double press: if an agent has two prompts queued, pressing Approve twice within about a quarter of a second approves both, the second one unseen. Should Approve and Deny ignore further presses for one second after an answer? I recommend yes."
+
+With it, the parent listed three planner clarifications in plain words: "ok" once the answered prompt is gone even if another waits behind it; the number counts only subagents, not background commands; a crashed agent disappears even if Rex still lists it.
+
+The user's reply, verbatim, as relayed by the parent:
+
+> "yes to the one second delay, and the clarifications are fine"
+
+Recorded from that reply, reviewer the user (project owner), 2026-12-25:
+
+| What | Where | Status |
+|---|---|---|
+| Answer pause of one second for Approve and Deny | D17, section 5.4 | Accepted amendment to revision 1. Scope: exactly as worded in 5.4; nothing wider. |
+| "ok" is shown once the answered prompt is gone, even if another prompt waits behind it | Section 5.4 | Planner clarification, accepted. |
+| The subagent count counts only subagents, not background commands | A14 | Planner clarification, accepted. |
+| A crashed agent's key disappears even if Rex still lists its status | Section 8.1 | Planner clarification, accepted. |
+
+The faces shown during the answer pause (section 5.4) were chosen by the planner to agree with the existing rules; that detail was not put to the user.
 
 ### Review-record agreement
 
@@ -350,7 +376,7 @@ These follow from the decisions or from verified facts.
 - Treat an unknown state as idle and an unknown blocked kind as "not said", as Rex's own documentation instructs.
 - Ignore the connect and disconnect events that AgentDeck's own Rex calls cause.
 - Panes that report no status are not agents and get no key.
-- Rex keeps a crashed agent's status record for a while (at least 25 seconds observed after a forced kill; see 9.2.1, T5). A pane whose status record belongs to a process that is no longer running is not shown as an agent, even though Rex still reports the record. Rex remains the only source of agent state (D6): this check only discards a record whose owner has gone; it never creates or changes a state. (Planner clarification, 2026-12-25, within accepted revision 1; not yet reviewed by the user; to be shown at the desk verification.)
+- Rex keeps a crashed agent's status record for a while (at least 25 seconds observed after a forced kill; see 9.2.1, T5). A pane whose status record belongs to a process that is no longer running is not shown as an agent, even though Rex still reports the record. Rex remains the only source of agent state (D6): this check only discards a record whose owner has gone; it never creates or changes a state. (Planner clarification, 2026-12-25; accepted by the user on 2026-12-25, see section 7.)
 
 **Process**
 
@@ -378,7 +404,7 @@ None of these were chosen by the user. Each is a default the specification adopt
 | A11 | **Start, exit and recovery.** If no deck is found at start, AgentDeck says so and waits for one. If the deck is held by another program, it names the likely cause (the Elgato app). On Ctrl-C or a terminate signal it clears the deck, restores the logo and releases the device. If the deck is unplugged it retries until it is back, then redraws everything. If Rex is unreachable the agent area shows a clear notice, control keys go dim, and AgentDeck reconnects and re-reads state by itself. | Parent recommendation, detailed by planner. Unplug and replug behaviour is untested. | If the library cannot recover from an unplug inside one process, recovery may mean AgentDeck restarting itself or asking the user to restart it. |
 | A12 | **Other libraries.** Key images are drawn with `@napi-rs/canvas` and encoded with `@julusian/jpeg-turbo`, as in the smoke test. | Planner, from the verified spike. | Setup may choose alternatives; only M1 and M2 are affected. |
 | A13 | **What counts as an agent pane.** A pane with a status record whose program is `claude-code` or `codex`. Other programs that report status are ignored. Panes not placed in any tab are not shown. | Planner. | The filter changes in M4. |
-| A14 | **An agent's state and subagent count.** The key's state is the agent's main status record. The subagent count is the number of that pane's separately reported tasks that are subagents and are currently working or blocked; zero shows no number. A task is taken to be a subagent when its record ID has the subagent form seen in the build: the letter `a` followed by 16 lowercase hexadecimal characters. Other tasks, such as background shell commands (seen as `b` followed by 8 lowercase letters or digits), are not counted. | Planner. Clarified 2026-12-25 from build evidence (9.2.1, T4), within accepted revision 1; not yet reviewed by the user; to be shown at the desk verification. | The ID form is undocumented. If Claude Code changes it, the subagent count disappears from the keys. Nothing else is affected. |
+| A14 | **An agent's state and subagent count.** The key's state is the agent's main status record. The subagent count is the number of that pane's separately reported tasks that are subagents and are currently working or blocked; zero shows no number. A task is taken to be a subagent when its record ID has the subagent form seen in the build: the letter `a` followed by 16 lowercase hexadecimal characters. Other tasks, such as background shell commands (seen as `b` followed by 8 lowercase letters or digits), are not counted. | Planner. Clarified 2026-12-25 from build evidence (9.2.1, T4); the clarification was accepted by the user on 2026-12-25 (section 7). | The ID form is undocumented. If Claude Code changes it, the subagent count disappears from the keys. Nothing else is affected. |
 | A15 | **Project name.** The last part of the agent's working folder as Rex reports it. If Rex cannot report it, the session's label is used. Long names are shortened to fit. Two agents in the same project show the same name. | Planner. Working-folder lookup verified. | A second line (for example the session label) is added to the face. |
 | A16 | **Jump mechanics.** There is exactly one Rex Mac app on this Mac to control. A jump asks it to show the session and tab, focuses the pane, then brings Rex to the front. If Remote Control is off or the app is not found, the selection still changes, the key shows a failure cue and the terminal explains why. | Planner. Show-tab and bring-to-front verified. | With several Rex apps attached, a rule for choosing one is needed. |
 | A17 | **Finding Rex.** AgentDeck uses `rex` from the path if present, otherwise the standard install location, with an optional override given when starting the command. | Planner. | A setting is added. |
@@ -559,5 +585,6 @@ Verified 2026-12-25 on this Mac. These are facts, not decisions.
 |---|---|---|
 | 1 | 2026-12-25 | First full draft from the three interview rounds and the two authorised spikes. |
 | 1 (record only) | 2026-12-25 | Recorded the user's acceptance of revision 1, its scope, and the review-record agreement. No change to content or meaning. |
-| 1 (clarification) | 2026-12-25 | Planner clarification in 5.4 of how Approve and Deny decide success or failure when another prompt is queued. Marked T1, T2 and T3 settled with the build evidence (9.2.1). Not a new revision; the clarification has not been reviewed by the user and is to be shown at the desk verification. |
-| 1 (clarification) | 2026-12-25 | Planner clarifications from build evidence: the subagent count counts only tasks with the subagent ID form (A14); a status record whose owning process has gone is discarded (section 8.1). Marked T4 and T5 settled, and T8 settled for idle, working and done (9.2.1). Not a new revision; not reviewed by the user; to be shown at the desk verification. |
+| 1 (clarification) | 2026-12-25 | Planner clarification in 5.4 of how Approve and Deny decide success or failure when another prompt is queued. Marked T1, T2 and T3 settled with the build evidence (9.2.1). Not a new revision. The clarification was accepted by the user on 2026-12-25 (section 7). |
+| 1 (clarification) | 2026-12-25 | Planner clarifications from build evidence: the subagent count counts only tasks with the subagent ID form (A14); a status record whose owning process has gone is discarded (section 8.1). Marked T4 and T5 settled, and T8 settled for idle, working and done (9.2.1). Not a new revision. Both clarifications were accepted by the user on 2026-12-25 (section 7). |
+| 1 (amendment) | 2026-12-25 | User decision D17: a one-second answer pause for Approve and Deny (section 5.4). Accepted by the user as an amendment to revision 1. Recorded the user's acceptance of the three planner clarifications (section 7). |

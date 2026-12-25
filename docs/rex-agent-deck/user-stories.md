@@ -145,7 +145,7 @@ status: Backlog
 
 Pure logic: it takes a snapshot and then events and keeps the current list of agents. The "main record" is a pane's status record without a record ID; a "task record" is one with a record ID. If the real-Rex checks show that Claude Code or Rex behave differently from A14 or T5, that returns to Planning before the rule is changed.
 
-Two rules here are planner clarifications from build evidence (specification A14, section 8.1 and 9.2.1): only task records with the subagent ID form are counted, and a status record whose owning process has gone is discarded. Rex stays the only source of agent state (D6); the second rule only discards a record, and how the owner is checked is left to the coder. The subagent ID form is undocumented: if Claude Code changes it, the count disappears and nothing else is affected.
+Two rules here are planner clarifications from build evidence, accepted by the user on 2026-12-25 (specification A14, section 8.1, 9.2.1 and section 7): only task records with the subagent ID form are counted, and a status record whose owning process has gone is discarded. Rex stays the only source of agent state (D6); the second rule only discards a record, and how the owner is checked is left to the coder. The subagent ID form is undocumented: if Claude Code changes it, the count disappears and nothing else is affected.
 
 ### Acceptance Criteria
 
@@ -194,7 +194,7 @@ Decides what all 32 keys show and sends only changed faces to the deck. Uses S01
 - [ ] With five agents that have five different project names, when the agent at position 5 becomes blocked and moves to position 1, exactly keys 0 to 4 are redrawn and no other key.
 - [ ] When an agent appears or disappears, no key before its position is redrawn.
 - [ ] For an agent already on the deck, from the fake Rex delivering a status-changed event to the draw request for the changed key, no more than 100 ms passes on the test clock.
-- [ ] Pressing a dim control key shows the "not available" face on that key for 1 second, then the key's normal face, and causes no call to Rex; pressing a dark key causes no redraw and no call to Rex.
+- [ ] Pressing a dim control key shows the "not available" face on that key for 1 second, then the key's normal face, and causes no call to Rex; pressing a dark key causes no redraw and no call to Rex. (One exception: a press of `APPROVE` or `DENY` ignored by the answer pause changes no face, as defined in S09 and S10.)
 - [ ] **[REAL: real deck, real Rex, user at desk]** With the throwaway session open, the deck shows one agent key for every Claude Code and Codex pane on the local Rex server and no key for panes without an agent; each key's project name, colour and state word match what Rex reports for that pane.
 - [ ] **[REAL: real deck, real Rex, user at desk]** Starting a Claude Code agent in a new pane adds a key, and closing that pane removes it, each within 1 second and without restarting AgentDeck.
 - [ ] **[REAL: real deck, real Rex, user at desk]** When a throwaway agent starts a turn its key shows working, and when the turn ends it shows done, each within 1 second; when it asks for permission its key shows the blocked colour and sits ahead of every key that is not blocked.
@@ -361,19 +361,28 @@ status: Backlog
 
 Follows the flow in specification 5.4. "In progress" means from the moment a control action sends keys until its "ok" or "failed" face is shown. The "not available" behaviour of a dim key is defined in S05.
 
+The "answer pause" (decision D17) is the 1,000 ms that start when `APPROVE` or `DENY` actually sends keys to a pane. During it a press of `APPROVE` or `DENY` is ignored, whichever agent is selected. A press that sent nothing (jumped, not available, failed read) starts no pause. The pause does not shorten "in progress": a press is ignored while either applies. `STOP`, agent keys, `NEXT` and `BRIGHT` are not affected.
+
 ### Acceptance Criteria
 
-- [ ] `APPROVE` is lit when the selected agent is a Claude Code agent whose last known state is blocked, and dim in every other case, including when no agent is selected or the selected agent is Codex.
+- [ ] Outside the answer pause, `APPROVE` is lit when the selected agent is a Claude Code agent whose last known state is blocked, and dim in every other case, including when no agent is selected or the selected agent is Codex.
 - [ ] On a press with a blocked Claude Code agent selected, the selected pane's status and visible text are read from Rex before anything else; the fake Rex records both reads ahead of any send or jump.
 - [ ] When recognition (S08) returns `recognised`, exactly that shape's approval key sequence is sent, once, to the selected pane's ID, and nothing else is sent to any pane.
 - [ ] When recognition returns `blocked-unrecognised`, nothing is sent to any pane and the four jump calls (S06) are made for the selected agent.
 - [ ] When the fresh read shows the agent is no longer blocked, nothing is sent, no jump is made, and the "not available" face shows for 1 second.
 - [ ] When either fresh read fails, nothing is sent and the "failed" face shows for 1 second.
-- [ ] After a send, the "ok" face shows for 300 ms as soon as either holds: the agent's main record is no longer blocked, or it is blocked and its message or report time differs from the fresh read made just before the send (specification 5.4, planner clarification).
+- [ ] After a send, the "ok" face shows for 300 ms as soon as either holds: the agent's main record is no longer blocked, or it is blocked and its message or report time differs from the fresh read made just before the send (specification 5.4, clarification accepted 2026-12-25).
 - [ ] Queued second prompt: given a fresh read of blocked/permission with message A, when after the send the fake Rex reports the main record as blocked/permission with message B, the "ok" face shows, the "failed" face never shows, and exactly one send is recorded.
 - [ ] Unchanged block: when 5 seconds after the send the main record is still blocked with the same message and the same report time as the fresh read, the "failed" face shows for 1 second and exactly one send is recorded.
 - [ ] While any control action is in progress, pressing `APPROVE` sends nothing.
-- [ ] Each press made while an agent is selected prints one line with the action name, the agent's project name and pane ID, and one outcome from: `sent`, `jumped`, `not available`, `failed`; a press with no agent selected prints nothing.
+- [ ] Answer pause, double press: with a second prompt queued (after the first send the fake Rex reports blocked/permission with message B), two `APPROVE` presses 250 ms apart produce exactly one send, and the second press causes no read from Rex, no send and no jump.
+- [ ] Answer pause, press afterwards: in the same queued case, an `APPROVE` press 1,000 ms or more after the first send, once the first action is no longer in progress, makes a fresh read of status and visible text and then sends one approval for the second prompt, for two sends in total.
+- [ ] Answer pause, other key: `APPROVE` followed 250 ms later by `DENY` produces exactly one send (the approval) and no Escape.
+- [ ] Answer pause, other agent: after `APPROVE` has sent to one agent, tapping a different blocked Claude Code agent and pressing `APPROVE` less than 1,000 ms after that send causes no read, no send and no jump for the second agent; the tap itself still selects and jumps.
+- [ ] No pause without a send: after an `APPROVE` press whose outcome was `jumped` or `not available`, an `APPROVE` press 250 ms later is handled in the normal way, starting with a fresh read.
+- [ ] During the answer pause, `STOP`, `NEXT`, `BRIGHT` and agent keys act exactly as they do outside it.
+- [ ] From the send until the answer pause ends, `APPROVE` and `DENY` both show their dim face, except that the pressed key shows its "ok" or "failed" face when that is due; a press ignored by the pause changes no face; when the pause ends each key shows its normal lit or dim face.
+- [ ] Each press made while an agent is selected prints one line with the action name, the agent's project name and pane ID, and one outcome from: `sent`, `jumped`, `not available`, `failed`; a press with no agent selected, or one ignored by the answer pause, prints nothing.
 - [ ] **[REAL: real deck, real Rex, user at desk]** With a throwaway Claude Code agent at a file-write prompt selected, pressing `APPROVE` writes the file once, the agent's permission mode is the same as before, and a second similar request prompts again.
 - [ ] **[REAL: real deck, real Rex, user at desk]** With a throwaway agent at the trust-folder prompt selected, and again with one at a question prompt, pressing `APPROVE` leaves the prompt unanswered in the pane and brings that pane to the front in Rex; with a Codex agent selected, the key is dim and a press changes nothing in the Codex pane.
 
@@ -390,20 +399,25 @@ status: Backlog
 
 **Ref:** S10. **Modules:** M6, M5, M3. **Specification:** D12, D13, A5, U1, T2.
 
-Deny follows the same gate as Approve. It sends Escape only for a recognised shape whose Escape-proven flag is set (S08); Escape on other prompts can mean something else, such as quitting the agent. "In progress" is as defined in S09.
+Deny follows the same gate as Approve. It sends Escape only for a recognised shape whose Escape-proven flag is set (S08); Escape on other prompts can mean something else, such as quitting the agent. "In progress" and the "answer pause" (decision D17) are as defined in S09.
 
 ### Acceptance Criteria
 
-- [ ] `DENY` is lit when the selected agent is a Claude Code agent whose last known state is blocked, and dim in every other case.
+- [ ] Outside the answer pause, `DENY` is lit when the selected agent is a Claude Code agent whose last known state is blocked, and dim in every other case.
 - [ ] On a press with a blocked Claude Code agent selected, the selected pane's status and visible text are read from Rex before any send or jump.
 - [ ] When recognition returns `recognised` for a shape whose Escape-proven flag is set, exactly one Escape is sent to the selected pane's ID and nothing else is sent to any pane.
 - [ ] When recognition returns `recognised` for a shape whose Escape-proven flag is not set, or returns `blocked-unrecognised`, nothing is sent and the four jump calls (S06) are made for the selected agent.
 - [ ] When the fresh read shows the agent is no longer blocked, nothing is sent, no jump is made, and the "not available" face shows for 1 second; when either fresh read fails, nothing is sent and the "failed" face shows for 1 second.
-- [ ] After a send, the "ok" face shows for 300 ms as soon as either holds: the agent's main record is no longer blocked, or it is blocked and its message or report time differs from the fresh read made just before the send (specification 5.4, planner clarification).
+- [ ] After a send, the "ok" face shows for 300 ms as soon as either holds: the agent's main record is no longer blocked, or it is blocked and its message or report time differs from the fresh read made just before the send (specification 5.4, clarification accepted 2026-12-25).
 - [ ] Queued second prompt: given a fresh read of blocked/permission with message A, when after the send the fake Rex reports the main record as blocked/permission with message B, the "ok" face shows, the "failed" face never shows, and exactly one Escape is recorded.
 - [ ] Unchanged block: when 5 seconds after the send the main record is still blocked with the same message and the same report time as the fresh read, the "failed" face shows for 1 second and exactly one Escape is recorded.
 - [ ] While any control action is in progress, pressing `DENY` sends nothing.
-- [ ] Each press made while an agent is selected prints one line with the action name, the agent's project name and pane ID, and one outcome from: `sent`, `jumped`, `not available`, `failed`; a press with no agent selected prints nothing.
+- [ ] Answer pause, double press: with a second prompt queued (after the first Escape the fake Rex reports blocked/permission with message B), two `DENY` presses 250 ms apart produce exactly one Escape, and the second press causes no read from Rex, no send and no jump.
+- [ ] Answer pause, press afterwards: in the same queued case, a `DENY` press 1,000 ms or more after the first Escape, once the first action is no longer in progress, makes a fresh read of status and visible text and then sends one Escape for the second prompt, for two in total.
+- [ ] Answer pause, other key: `DENY` followed 250 ms later by `APPROVE` produces exactly one send (the Escape) and no approval keys.
+- [ ] No pause without a send: after a `DENY` press whose outcome was `jumped` or `not available`, a `DENY` press 250 ms later is handled in the normal way, starting with a fresh read.
+- [ ] The faces of `APPROVE` and `DENY` during the answer pause, and the unaffected keys, are as defined in S09.
+- [ ] Each press made while an agent is selected prints one line with the action name, the agent's project name and pane ID, and one outcome from: `sent`, `jumped`, `not available`, `failed`; a press with no agent selected, or one ignored by the answer pause, prints nothing.
 - [ ] **[REAL: real deck, real Rex, user at desk]** With a throwaway Claude Code agent at a file-write prompt selected, pressing `DENY` results in the file not being written, and the agent is still running and carries out a new instruction typed afterwards.
 
 ## As the user, I want a Stop key that interrupts the selected agent's running turn so that I can halt it from the deck
